@@ -158,10 +158,165 @@ public static class DbInitializer
         {
             if (!await context.Enrollments.AnyAsync(e => e.StudentId == s.Id && e.CourseId == prn211.Id))
                 context.Enrollments.Add(new Enrollment { StudentId = s.Id, CourseId = prn211.Id, SemesterId = semesterFall.Id, EnrollmentDate = DateTime.UtcNow });
-            
+
             // Give them some grades in Spring
             if (!await context.Enrollments.AnyAsync(e => e.StudentId == s.Id && e.CourseId == prj301.Id))
                 context.Enrollments.Add(new Enrollment { StudentId = s.Id, CourseId = prj301.Id, SemesterId = semesterSpring.Id, EnrollmentDate = DateTime.UtcNow.AddMonths(-6), Grade = new Random().Next(50, 100) / 10.0 });
+        }
+        await context.SaveChangesAsync();
+
+        // 8. Dữ liệu mẫu bổ sung (giảng viên, sinh viên, môn học, đăng ký môn)
+        await SeedExtraDataAsync(serviceProvider);
+    }
+
+    // ===== DỮ LIỆU MẪU BỔ SUNG (chạy lại nhiều lần vẫn an toàn) =====
+    private static async Task<AppUser> EnsureUserAsync(
+        UserManager<AppUser> userManager, string email, string first, string last, string password, string role)
+    {
+        var user = await userManager.FindByEmailAsync(email);
+        if (user == null)
+        {
+            user = new AppUser { UserName = email, Email = email, EmailConfirmed = true, FirstName = first, LastName = last };
+            var result = await userManager.CreateAsync(user, password);
+            if (!result.Succeeded)
+                throw new InvalidOperationException($"Cannot create {email}: {string.Join("; ", result.Errors.Select(e => e.Description))}");
+            await userManager.AddToRoleAsync(user, role);
+        }
+        return user;
+    }
+
+    public static async Task SeedExtraDataAsync(IServiceProvider serviceProvider)
+    {
+        var userManager = serviceProvider.GetRequiredService<UserManager<AppUser>>();
+        var context = serviceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var seDept = await context.Departments.FirstAsync(d => d.Code == "SE");
+        var baDept = await context.Departments.FirstAsync(d => d.Code == "BA");
+        var gdDept = await context.Departments.FirstAsync(d => d.Code == "GD");
+
+        // 1. Thêm giảng viên (mỗi khoa có 2 giảng viên)
+        var extraFaculties = new (string Email, string First, string Last, string Code, Guid DeptId)[]
+        {
+            ("faculty4@sims.com", "Linh", "Nguyen", "F126", seDept.Id),
+            ("faculty5@sims.com", "David", "Tran", "F127", baDept.Id),
+            ("faculty6@sims.com", "Emma", "Le", "F128", gdDept.Id)
+        };
+
+        foreach (var f in extraFaculties)
+        {
+            var user = await EnsureUserAsync(userManager, f.Email, f.First, f.Last, "Faculty@123", "Faculty");
+            if (!await context.Faculties.AnyAsync(x => x.UserId == user.Id))
+            {
+                context.Faculties.Add(new Faculty
+                {
+                    UserId = user.Id,
+                    FacultyId = f.Code,
+                    Title = "MSc",
+                    HireDate = DateTime.UtcNow.AddYears(-3),
+                    DepartmentId = f.DeptId
+                });
+            }
+        }
+        await context.SaveChangesAsync();
+
+        // 2. Thêm sinh viên
+        var extraStudents = new (string Email, string First, string Last, string Code, Guid DeptId)[]
+        {
+            ("se55555@sims.com", "Huynh", "Gia Bao", "SE55555", seDept.Id),
+            ("se66666@sims.com", "Truong", "My Linh", "SE66666", seDept.Id),
+            ("se77777@sims.com", "Ly", "Hai Dang", "SE77777", seDept.Id),
+            ("ba10101@sims.com", "Phan", "Thu Ha", "BA10101", baDept.Id),
+            ("ba20202@sims.com", "Mai", "Quoc Viet", "BA20202", baDept.Id),
+            ("ba30303@sims.com", "Cao", "Bao Tram", "BA30303", baDept.Id),
+            ("gd40404@sims.com", "Dinh", "Anh Khoa", "GD40404", gdDept.Id),
+            ("gd50505@sims.com", "Luong", "Thao Vy", "GD50505", gdDept.Id)
+        };
+
+        var index = 0;
+        foreach (var s in extraStudents)
+        {
+            var user = await EnsureUserAsync(userManager, s.Email, s.First, s.Last, "Student@123", "Student");
+            if (!await context.Students.AnyAsync(x => x.UserId == user.Id))
+            {
+                context.Students.Add(new Student
+                {
+                    UserId = user.Id,
+                    StudentId = s.Code,
+                    DateOfBirth = new DateTime(2002 + index % 3, 1 + index % 12, 5 + index % 20),
+                    Address = "Can Tho City",
+                    EnrollmentDate = DateTime.UtcNow.AddYears(-1),
+                    DepartmentId = s.DeptId
+                });
+            }
+            index++;
+        }
+        await context.SaveChangesAsync();
+
+        // 3. Thêm môn học (mỗi môn thuộc một khoa và có giảng viên phụ trách cùng khoa)
+        var facultyIdByCode = await context.Faculties.ToDictionaryAsync(f => f.FacultyId, f => f.Id);
+
+        var extraCourses = new (string Code, string Title, int Credits, Guid DeptId, string FacultyCode)[]
+        {
+            ("DBI202", "Database Systems", 3, seDept.Id, "F126"),
+            ("SWT301", "Software Testing", 3, seDept.Id, "F126"),
+            ("ACC101", "Principles of Accounting", 3, baDept.Id, "F127"),
+            ("FIN201", "Corporate Finance", 3, baDept.Id, "F127"),
+            ("DSG201", "Digital Illustration", 3, gdDept.Id, "F128"),
+            ("DSG301", "Motion Graphics", 3, gdDept.Id, "F128")
+        };
+
+        foreach (var c in extraCourses)
+        {
+            if (!await context.Courses.AnyAsync(x => x.Code == c.Code))
+            {
+                context.Courses.Add(new Course
+                {
+                    Code = c.Code,
+                    Title = c.Title,
+                    Description = "Sample description",
+                    Credits = c.Credits,
+                    DepartmentId = c.DeptId,
+                    AssignedFacultyId = facultyIdByCode[c.FacultyCode]
+                });
+            }
+        }
+        await context.SaveChangesAsync();
+
+        // 4. Đăng ký môn: mỗi sinh viên chỉ đăng ký môn thuộc khoa của mình
+        var fall = await context.Semesters.FirstAsync(s => s.Name == "Fall 2026");
+        var spring = await context.Semesters.FirstAsync(s => s.Name == "Spring 2026");
+        var courses = await context.Courses.ToDictionaryAsync(c => c.Code, c => c);
+        var students = await context.Students.ToListAsync();
+        var deptCodeById = await context.Departments.ToDictionaryAsync(d => d.Id, d => d.Code);
+        var rng = new Random(2026);
+
+        // (mã môn, học kỳ, có điểm hay chưa)
+        var plan = new Dictionary<string, (string Course, Semester Sem, bool Graded)[]>
+        {
+            ["SE"] = new[] { ("PRJ301", spring, true), ("PRN211", fall, false), ("DBI202", fall, false), ("SWT301", fall, false) },
+            ["BA"] = new[] { ("MGT101", spring, true), ("MKT201", fall, false), ("ACC101", fall, false), ("FIN201", fall, false) },
+            ["GD"] = new[] { ("DSG101", spring, true), ("DSG201", fall, false), ("DSG301", fall, false) }
+        };
+
+        foreach (var s in students)
+        {
+            if (!deptCodeById.TryGetValue(s.DepartmentId, out var deptCode) || !plan.ContainsKey(deptCode)) continue;
+
+            foreach (var item in plan[deptCode])
+            {
+                var course = courses[item.Course];
+                if (course.DepartmentId != s.DepartmentId) continue; // an toàn: đúng khoa
+                if (await context.Enrollments.AnyAsync(e => e.StudentId == s.Id && e.CourseId == course.Id)) continue;
+
+                context.Enrollments.Add(new Enrollment
+                {
+                    StudentId = s.Id,
+                    CourseId = course.Id,
+                    SemesterId = item.Sem.Id,
+                    EnrollmentDate = item.Graded ? DateTime.UtcNow.AddMonths(-6) : DateTime.UtcNow,
+                    Grade = item.Graded ? Math.Round(5 + rng.NextDouble() * 5, 1) : null
+                });
+            }
         }
         await context.SaveChangesAsync();
     }
