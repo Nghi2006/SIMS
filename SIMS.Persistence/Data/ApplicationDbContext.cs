@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SIMS.Domain.Entities;
 
@@ -28,6 +28,10 @@ public class ApplicationDbContext : IdentityDbContext<AppUser>
         builder.Entity<Faculty>().HasQueryFilter(e => !e.IsDeleted);
         builder.Entity<Course>().HasQueryFilter(e => !e.IsDeleted);
         builder.Entity<Department>().HasQueryFilter(e => !e.IsDeleted);
+
+        // Phía phụ thuộc dùng bộ lọc khớp với phía chính (hết cảnh báo, tránh navigation null)
+        builder.Entity<Enrollment>().HasQueryFilter(e => !e.IsDeleted && !e.Student!.IsDeleted && !e.Course!.IsDeleted);
+        builder.Entity<AcademicRecord>().HasQueryFilter(e => !e.IsDeleted && !e.Student!.IsDeleted);
 
         // One-to-One User -> Student/Faculty
         builder.Entity<Student>()
@@ -62,19 +66,19 @@ public class ApplicationDbContext : IdentityDbContext<AppUser>
             .WithMany(s => s.Enrollments)
             .HasForeignKey(e => e.SemesterId)
             .OnDelete(DeleteBehavior.Restrict);
-            
+
         builder.Entity<Course>()
             .HasOne(c => c.Department)
             .WithMany(d => d.Courses)
             .HasForeignKey(c => c.DepartmentId)
             .OnDelete(DeleteBehavior.Restrict);
-            
+
         builder.Entity<Faculty>()
             .HasOne(f => f.Department)
             .WithMany(d => d.Faculties)
             .HasForeignKey(f => f.DepartmentId)
             .OnDelete(DeleteBehavior.Restrict);
-            
+
         builder.Entity<Student>()
             .HasOne(s => s.Department)
             .WithMany(d => d.Students)
