@@ -1,0 +1,181 @@
+﻿@model SIMS.Application.DTOs.DepartmentDetailDto
+
+@{
+    ViewData["Title"] = "Chi tiết Khoa";
+}
+
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+        <h1 class="text-primary">
+            <i class="bi bi-building"></i> @Model.Name
+            <span class="badge bg-secondary fs-6">@Model.Code</span>
+        </h1>
+        <div>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                <i class="bi bi-pencil"></i> Sửa
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Quay lại</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="text-muted">@Model.Description</p>
+    }
+
+    <!-- Thống kê nhanh -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Giảng viên</div>
+                    <div class="fs-3 fw-bold">@Model.FacultyCount</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Sinh viên</div>
+                    <div class="fs-3 fw-bold">@Model.StudentCount</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Môn học</div>
+                    <div class="fs-3 fw-bold">@Model.CourseCount</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Giảng viên -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header bg-white pt-3">
+            <h5 class="mb-0"><i class="bi bi-person-badge"></i> Danh sách giảng viên</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Danh sách giảng viên của khoa</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Mã GV</th>
+                            <th scope="col">Họ tên</th>
+                            <th scope="col">Học hàm / học vị</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Lecturers.Any())
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-3">Khoa chưa có giảng viên.</td></tr>
+                        }
+                        @foreach (var item in Model.Lecturers)
+                        {
+                            <tr>
+                                <td><span class="badge bg-secondary">@item.Code</span></td>
+                                <td class="fw-bold">@item.Name</td>
+                                <td>@item.Extra</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.FacultyCount > Model.Lecturers.Count)
+            {
+                <div class="text-muted small mt-2">Hiển thị @Model.Lecturers.Count trên tổng số @Model.FacultyCount giảng viên.</div>
+            }
+        </div>
+    </div>
+
+    <!-- Môn học -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header bg-white pt-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-book"></i> Danh sách môn học</h5>
+            <a asp-controller="Courses" asp-action="Index" asp-route-DepartmentId="@Model.Id"
+               class="btn btn-sm btn-outline-primary">Xem trong Quản lý môn học</a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Danh sách môn học của khoa</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Mã môn</th>
+                            <th scope="col">Tên môn học</th>
+                            <th scope="col">Giảng viên phụ trách</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Courses.Any())
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-3">Khoa chưa có môn học.</td></tr>
+                        }
+                        @foreach (var item in Model.Courses)
+                        {
+                            <tr>
+                                <td><span class="badge bg-secondary">@item.Code</span></td>
+                                <td class="fw-bold">@item.Name</td>
+                                <td>
+                                    @if (string.IsNullOrWhiteSpace(item.Extra))
+                                    {
+                                        <span class="badge bg-warning text-dark">Chưa phân công</span>
+                                    }
+                                    else
+                                    {
+                                        @item.Extra
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.CourseCount > Model.Courses.Count)
+            {
+                <div class="text-muted small mt-2">Hiển thị @Model.Courses.Count trên tổng số @Model.CourseCount môn học.</div>
+            }
+        </div>
+    </div>
+
+    <!-- Sinh viên -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header bg-white pt-3">
+            <h5 class="mb-0"><i class="bi bi-mortarboard"></i> Danh sách sinh viên</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Danh sách sinh viên của khoa</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Mã SV</th>
+                            <th scope="col">Họ tên</th>
+                            <th scope="col">Email</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Students.Any())
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-3">Khoa chưa có sinh viên.</td></tr>
+                        }
+                        @foreach (var item in Model.Students)
+                        {
+                            <tr>
+                                <td><span class="badge bg-secondary">@item.Code</span></td>
+                                <td class="fw-bold">@item.Name</td>
+                                <td>@item.Extra</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.StudentCount > Model.Students.Count)
+            {
+                <div class="text-muted small mt-2">Hiển thị @Model.Students.Count trên tổng số @Model.StudentCount sinh viên.</div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,8 +1,10 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SIMS.Application.DTOs;
 using SIMS.Application.Interfaces;
+using SIMS.Domain.Entities;
+using SIMS.Web.Models;
 
 namespace SIMS.Web.Controllers;
 
@@ -16,22 +18,34 @@ public class CoursesController : Controller
         _courseService = courseService;
     }
 
-    public async Task<IActionResult> Index()
+    // ===== Danh sách có bộ lọc và phân trang =====
+    public async Task<IActionResult> Index([FromQuery] CourseFilter filter)
     {
-        var courses = await _courseService.GetAllCoursesAsync();
-        return View(courses);
+        filter.Page = Math.Max(filter.Page, 1);
+
+        var result = await _courseService.GetCoursesAsync(filter);
+
+        // Nếu số trang vượt quá trang cuối (ví dụ sau khi lọc) thì lùi về trang cuối
+        if (result.TotalPages > 0 && filter.Page > result.TotalPages)
+        {
+            filter.Page = result.TotalPages;
+            result = await _courseService.GetCoursesAsync(filter);
+        }
+
+        var model = new CourseListViewModel
+        {
+            Filter = filter,
+            Result = result,
+            Departments = new SelectList(await _courseService.GetDepartmentsAsync(), "Id", "Name", filter.DepartmentId),
+            Faculties = await BuildFacultySelectListAsync(filter.FacultyId)
+        };
+
+        return View(model);
     }
 
     public async Task<IActionResult> Create()
     {
-        ViewBag.Departments = new SelectList(await _courseService.GetDepartmentsAsync(), "Id", "Name");
-        // In a real app we'd map Faculty names properly, but for demo we just show IDs or titles
-        var faculties = await _courseService.GetFacultiesAsync();
-        ViewBag.Faculties = new SelectList(faculties, "Id", "FacultyId");
-        
-        var courses = await _courseService.GetAllCoursesAsync();
-        ViewBag.Prerequisites = new SelectList(courses, "Id", "Title");
-
+        await LoadDropdownsAsync();
         return View();
     }
 
@@ -41,14 +55,17 @@ public class CoursesController : Controller
     {
         if (ModelState.IsValid)
         {
-            await _courseService.CreateCourseAsync(model);
-            TempData["SuccessMessage"] = "Course created successfully!";
-            return RedirectToAction(nameof(Index));
+            var created = await _courseService.CreateCourseAsync(model);
+            if (created)
+            {
+                TempData["SuccessMessage"] = "Đã tạo môn học thành công!";
+                return RedirectToAction(nameof(Index));
+            }
+
+            ModelState.AddModelError(nameof(model.Code), "Không thể lưu môn học. Mã môn có thể đã tồn tại.");
         }
-        
-        ViewBag.Departments = new SelectList(await _courseService.GetDepartmentsAsync(), "Id", "Name", model.DepartmentId);
-        ViewBag.Faculties = new SelectList(await _courseService.GetFacultiesAsync(), "Id", "FacultyId", model.AssignedFacultyId);
-        ViewBag.Prerequisites = new SelectList(await _courseService.GetAllCoursesAsync(), "Id", "Title", model.PrerequisiteCourseId);
+
+        await LoadDropdownsAsync(model.DepartmentId, model.AssignedFacultyId, model.PrerequisiteCourseId);
         return View(model);
     }
 
@@ -68,10 +85,7 @@ public class CoursesController : Controller
             PrerequisiteCourseId = course.PrerequisiteCourseId
         };
 
-        ViewBag.Departments = new SelectList(await _courseService.GetDepartmentsAsync(), "Id", "Name", model.DepartmentId);
-        ViewBag.Faculties = new SelectList(await _courseService.GetFacultiesAsync(), "Id", "FacultyId", model.AssignedFacultyId);
-        ViewBag.Prerequisites = new SelectList(await _courseService.GetAllCoursesAsync(), "Id", "Title", model.PrerequisiteCourseId);
-        
+        await LoadDropdownsAsync(model.DepartmentId, model.AssignedFacultyId, model.PrerequisiteCourseId);
         return View(model);
     }
 
@@ -83,15 +97,17 @@ public class CoursesController : Controller
 
         if (ModelState.IsValid)
         {
-            await _courseService.UpdateCourseAsync(model);
-            TempData["SuccessMessage"] = "Course updated successfully!";
-            return RedirectToAction(nameof(Index));
+            var updated = await _courseService.UpdateCourseAsync(model);
+            if (updated)
+            {
+                TempData["SuccessMessage"] = "Đã cập nhật môn học thành công!";
+                return RedirectToAction(nameof(Index));
+            }
+
+            ModelState.AddModelError(string.Empty, "Không thể cập nhật môn học. Vui lòng thử lại.");
         }
 
-        ViewBag.Departments = new SelectList(await _courseService.GetDepartmentsAsync(), "Id", "Name", model.DepartmentId);
-        ViewBag.Faculties = new SelectList(await _courseService.GetFacultiesAsync(), "Id", "FacultyId", model.AssignedFacultyId);
-        ViewBag.Prerequisites = new SelectList(await _courseService.GetAllCoursesAsync(), "Id", "Title", model.PrerequisiteCourseId);
-        
+        await LoadDropdownsAsync(model.DepartmentId, model.AssignedFacultyId, model.PrerequisiteCourseId);
         return View(model);
     }
 
@@ -99,8 +115,50 @@ public class CoursesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
-        await _courseService.DeleteCourseAsync(id);
-        TempData["SuccessMessage"] = "Course deleted successfully!";
+        // Môn đã có sinh viên đăng ký thì không được xóa
+        if (await _courseService.HasEnrollmentsAsync(id))
+        {
+            TempData["ErrorMessage"] = "Không thể xóa môn học đã có sinh viên đăng ký.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var deleted = await _courseService.DeleteCourseAsync(id);
+        if (deleted)
+            TempData["SuccessMessage"] = "Đã xóa môn học thành công!";
+        else
+            TempData["ErrorMessage"] = "Không thể xóa môn học này.";
+
         return RedirectToAction(nameof(Index));
+    }
+
+    // ===== Hàm hỗ trợ =====
+    private async Task LoadDropdownsAsync(Guid? departmentId = null, Guid? facultyId = null, Guid? prerequisiteId = null)
+    {
+        ViewBag.Departments = new SelectList(await _courseService.GetDepartmentsAsync(), "Id", "Name", departmentId);
+        ViewBag.Faculties = await BuildFacultySelectListAsync(facultyId);
+        ViewBag.Prerequisites = new SelectList(await _courseService.GetAllCoursesAsync(), "Id", "Title", prerequisiteId);
+    }
+
+    // Danh sách giảng viên hiển thị họ tên (kèm mã khoa), thay vì mã giảng viên
+    private async Task<SelectList> BuildFacultySelectListAsync(Guid? selectedId)
+    {
+        var faculties = await _courseService.GetFacultiesAsync();
+
+        var items = faculties
+            .Select(f => new { f.Id, Name = BuildFacultyLabel(f) })
+            .OrderBy(x => x.Name)
+            .ToList();
+
+        return new SelectList(items, "Id", "Name", selectedId);
+    }
+
+    private static string BuildFacultyLabel(Faculty faculty)
+    {
+        var fullName = faculty.User == null
+            ? faculty.FacultyId
+            : $"{faculty.User.FirstName} {faculty.User.LastName}".Trim();
+
+        var departmentCode = faculty.Department?.Code;
+        return string.IsNullOrEmpty(departmentCode) ? fullName : $"{fullName} ({departmentCode})";
     }
 }
