@@ -1,0 +1,44 @@
+﻿<a href="/" class="sidebar-link">
+    <i class="bi bi-grid-1x2-fill"></i> Tổng quan
+</a>
+
+@if (User.IsInRole("Administrator"))
+{
+    <div class="sb-sidenav-menu-heading">Quản trị viên</div>
+    <a href="/Departments" class="sidebar-link">
+        <i class="bi bi-building-fill"></i> Quản lý Khoa
+    </a>
+    @* Bỏ ghi chú dòng dưới khi đã làm xong trang Quản lý Giảng viên (LecturersController)
+    <a href="/Lecturers" class="sidebar-link">
+        <i class="bi bi-person-workspace"></i> Quản lý Giảng viên
+    </a>
+    *@
+    <a href="/Students" class="sidebar-link">
+        <i class="bi bi-people-fill"></i> Quản lý Sinh viên
+    </a>
+    <a href="/Courses" class="sidebar-link">
+        <i class="bi bi-journal-bookmark-fill"></i> Quản lý Khóa học
+    </a>
+}
+
+@if (User.IsInRole("Student"))
+{
+    <div class="sb-sidenav-menu-heading">Góc Học Tập</div>
+    <a href="/StudentPortal/Profile" class="sidebar-link">
+        <i class="bi bi-person-badge-fill"></i> Hồ sơ cá nhân
+    </a>
+    <a href="/StudentPortal/Registration" class="sidebar-link">
+        <i class="bi bi-plus-square-fill"></i> Đăng ký Môn học
+    </a>
+    <a href="/StudentPortal/MyGrades" class="sidebar-link">
+        <i class="bi bi-bar-chart-fill"></i> Bảng điểm (CPA)
+    </a>
+}
+
+@if (User.IsInRole("Faculty") || User.IsInRole("Administrator"))
+{
+    <div class="sb-sidenav-menu-heading">Giảng viên</div>
+    <a href="/Faculty" class="sidebar-link">
+        <i class="bi bi-easel-fill"></i> Môn phụ trách &amp; Điểm
+    </a>
+}

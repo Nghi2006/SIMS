@@ -1,0 +1,68 @@
+﻿@model SIMS.Web.Models.PaginationModel
+
+@{
+    // Giữ nguyên các tham số lọc đang có trên URL, chỉ đổi số trang
+    string PageUrl(int p)
+    {
+        var values = new RouteValueDictionary();
+        foreach (var kv in Context.Request.Query)
+        {
+            if (!string.Equals(kv.Key, "Page", StringComparison.OrdinalIgnoreCase))
+            {
+                values[kv.Key] = kv.Value.ToString();
+            }
+        }
+        values["Page"] = p;
+        return Url.Action(null, null, values) ?? "#";
+    }
+
+    var start = Math.Max(1, Model.Page - 2);
+    var end = Math.Min(Model.TotalPages, Model.Page + 2);
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Phân trang">
+        <ul class="pagination justify-content-center mb-0">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@PageUrl(Math.Max(1, Model.Page - 1))"
+                   aria-label="Trang trước"
+                   tabindex="@(Model.Page <= 1 ? "-1" : null)"
+                   aria-disabled="@(Model.Page <= 1 ? "true" : null)">&laquo;</a>
+            </li>
+
+            @if (start > 1)
+            {
+                <li class="page-item"><a class="page-link" href="@PageUrl(1)">1</a></li>
+                @if (start > 2)
+                {
+                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                }
+            }
+
+            @for (var p = start; p <= end; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@PageUrl(p)"
+                       aria-current="@(p == Model.Page ? "page" : null)">@p</a>
+                </li>
+            }
+
+            @if (end < Model.TotalPages)
+            {
+                @if (end < Model.TotalPages - 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                }
+                <li class="page-item"><a class="page-link" href="@PageUrl(Model.TotalPages)">@Model.TotalPages</a></li>
+            }
+
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="@PageUrl(Math.Min(Model.TotalPages, Model.Page + 1))"
+                   aria-label="Trang sau"
+                   tabindex="@(Model.Page >= Model.TotalPages ? "-1" : null)"
+                   aria-disabled="@(Model.Page >= Model.TotalPages ? "true" : null)">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+}
