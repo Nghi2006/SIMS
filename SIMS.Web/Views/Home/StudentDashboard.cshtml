@@ -1,0 +1,158 @@
+﻿@model SIMS.Application.DTOs.StudentDashboardDto
+
+@{
+    ViewData["Title"] = "Tổng quan sinh viên";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex align-items-center gap-3">
+        @if (!string.IsNullOrEmpty(Model.AvatarPath))
+        {
+            <img src="@Model.AvatarPath" alt="Ảnh đại diện của @Model.FullName" class="rounded-circle border"
+                 style="width: 64px; height: 64px; object-fit: cover;" />
+        }
+        else
+        {
+            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                 style="width: 64px; height: 64px;" aria-hidden="true">
+                <i class="fas fa-user-graduate fs-3"></i>
+            </div>
+        }
+        <div>
+            <h2 class="mb-0">Xin chào, @Model.FullName</h2>
+            <div class="text-muted">
+                Mã SV: <strong>@Model.StudentCode</strong>
+                @if (!string.IsNullOrEmpty(Model.DepartmentName))
+                {
+                    <span> &middot; Khoa: <strong>@Model.DepartmentName</strong></span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="text-muted text-end">
+        @if (!string.IsNullOrEmpty(Model.ActiveSemesterName))
+        {
+            <span>Học kỳ hiện tại: <strong>@Model.ActiveSemesterName</strong></span>
+        }
+        else
+        {
+            <span>Chưa có học kỳ đang diễn ra</span>
+        }
+    </div>
+</div>
+
+<!-- Thẻ thống kê -->
+<div class="row mb-4">
+    <div class="col-md-6 col-xl-3 mb-3">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase mb-1">Môn đang học</h6>
+                <h2 class="mb-0 display-5 fw-bold">@Model.CurrentCourseCount</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3 mb-3">
+        <div class="card bg-info text-dark h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase mb-1">Tín chỉ học kỳ này</h6>
+                <h2 class="mb-0 display-5 fw-bold">@Model.CurrentCredits</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3 mb-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase mb-1">Môn đã có điểm</h6>
+                <h2 class="mb-0 display-5 fw-bold">@Model.CompletedCourseCount</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3 mb-3">
+        <div class="card bg-warning text-dark h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase mb-1">CPA</h6>
+                <h2 class="mb-0 display-5 fw-bold">@(Model.Cpa.HasValue? Model.Cpa.Value.ToString("0.00") : "--")</h2>
+                <div class="small">
+                    @if (Model.Gpa.HasValue)
+                    {
+                        <span>GPA kỳ gần nhất: @Model.Gpa.Value.ToString("0.00")</span>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.AcademicStatus))
+                    {
+                        <span> &middot; @Model.AcademicStatus</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lối tắt -->
+<div class="mb-4 d-flex flex-wrap gap-2">
+    <a href="/StudentPortal/Profile" class="btn btn-outline-primary"><i class="bi bi-person-badge-fill"></i> Hồ sơ cá nhân</a>
+    <a href="/StudentPortal/Registration" class="btn btn-outline-primary"><i class="bi bi-plus-square-fill"></i> Đăng ký môn học</a>
+    <a href="/StudentPortal/MyGrades" class="btn btn-outline-primary"><i class="bi bi-bar-chart-fill"></i> Bảng điểm</a>
+</div>
+
+<!-- Môn đang học -->
+<div class="card mb-4">
+    <div class="card-header bg-white pb-0 border-0">
+        <h5 class="card-title mb-0">Môn học trong học kỳ hiện tại</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <caption class="visually-hidden">Các môn học sinh viên đang theo học trong học kỳ hiện tại</caption>
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col">Mã môn</th>
+                        <th scope="col">Tên môn học</th>
+                        <th scope="col" class="text-center">Tín chỉ</th>
+                        <th scope="col">Giảng viên</th>
+                        <th scope="col" class="text-center">Điểm</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.CurrentCourses.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">
+                                Bạn chưa đăng ký môn học nào trong học kỳ này.
+                                <a href="/StudentPortal/Registration">Đăng ký ngay</a>
+                            </td>
+                        </tr>
+                    }
+                    @foreach (var c in Model.CurrentCourses)
+                    {
+                        <tr>
+                            <td><span class="badge bg-secondary">@c.CourseCode</span></td>
+                            <td class="fw-bold">@c.CourseTitle</td>
+                            <td class="text-center">@c.Credits</td>
+                            <td>
+                                @if (string.IsNullOrWhiteSpace(c.LecturerName))
+                                {
+                                    <span class="badge bg-warning text-dark">Chưa phân công</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-person-badge text-success"></i> 
+                                    @c.LecturerName
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (c.Grade == null)
+                                {
+                                    <span class="badge bg-info text-dark">Đang học</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">@c.Grade.Value.ToString("0.0")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
