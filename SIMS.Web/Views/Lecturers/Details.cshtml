@@ -1,0 +1,84 @@
+﻿@model SIMS.Application.DTOs.LecturerDetailDto
+
+@{
+    ViewData["Title"] = "Chi tiết Giảng viên";
+}
+
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+        <h1 class="text-primary">
+            <i class="bi bi-person-workspace"></i> @Model.FullName
+            <span class="badge bg-secondary fs-6">@Model.FacultyCode</span>
+        </h1>
+        <div>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                <i class="bi bi-pencil"></i> Sửa
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Quay lại</a>
+        </div>
+    </div>
+
+    <!-- Thông tin chung -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header bg-white pt-3">
+            <h5 class="mb-0">Thông tin chung</h5>
+        </div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Khoa</dt>
+                <dd class="col-sm-9">@Model.DepartmentName</dd>
+
+                <dt class="col-sm-3">Học hàm / học vị</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Title) ? "—" : Model.Title)</dd>
+
+                <dt class="col-sm-3">Email</dt>
+                <dd class="col-sm-9">@Model.Email</dd>
+
+                <dt class="col-sm-3">Số điện thoại</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
+
+                <dt class="col-sm-3">Ngày vào làm</dt>
+                <dd class="col-sm-9">@Model.HireDate.ToString("dd/MM/yyyy")</dd>
+            </dl>
+        </div>
+    </div>
+
+    <!-- Môn học phụ trách -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header bg-white pt-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-book"></i> Môn học đang phụ trách (@Model.Courses.Count)</h5>
+            <a asp-controller="Courses" asp-action="Index" asp-route-FacultyId="@Model.Id"
+               class="btn btn-sm btn-outline-primary">Xem trong Quản lý môn học</a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Danh sách môn học do giảng viên phụ trách</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Mã môn</th>
+                            <th scope="col">Tên môn học</th>
+                            <th scope="col" class="text-center">Tín chỉ</th>
+                            <th scope="col">Khoa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Courses.Any())
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Giảng viên chưa phụ trách môn học nào.</td></tr>
+                        }
+                        @foreach (var c in Model.Courses)
+                        {
+                            <tr>
+                                <td><span class="badge bg-secondary">@c.Code</span></td>
+                                <td class="fw-bold">@c.Title</td>
+                                <td class="text-center">@c.Credits</td>
+                                <td>@c.DepartmentName</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,13 +1,18 @@
-@model IEnumerable<SIMS.Application.DTOs.AvailableCourseDto>
+@model SIMS.Application.DTOs.RegistrationPageDto
 
 @{
     ViewData["Title"] = "Đăng ký học phần";
+    var result = Model.Courses;
+    var filter = Model.Filter;
+    var from = result.TotalCount == 0 ? 0 : (result.Page - 1) * result.PageSize + 1;
+    var to = Math.Min(result.Page * result.PageSize, result.TotalCount);
+    var hasFilter = !string.IsNullOrWhiteSpace(filter.Search) || !string.IsNullOrWhiteSpace(filter.Status);
 }
 
 <div class="container-fluid px-4">
     <h1 class="mt-4 text-primary"><i class="bi bi-card-checklist"></i> @ViewData["Title"]</h1>
     <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
+        <li class="breadcrumb-item"><a href="/">Tổng quan</a></li>
         <li class="breadcrumb-item active">Đăng ký môn học</li>
     </ol>
 
@@ -15,44 +20,133 @@
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <i class="bi bi-check-circle-fill"></i> @TempData["SuccessMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
     }
     @if (TempData["ErrorMessage"] != null)
     {
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             <i class="bi bi-exclamation-triangle-fill"></i> @TempData["ErrorMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
     }
 
+    @if (!Model.CanRegister)
+    {
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-info-circle-fill"></i> Hiện chưa có học kỳ nào mở đăng ký. Bạn có thể xem danh sách môn học nhưng chưa thể đăng ký.
+        </div>
+    }
+
+    <!-- Thông tin tổng quan -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Khoa của bạn</div>
+                    <div class="fw-bold">@Model.DepartmentName</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Học kỳ đăng ký</div>
+                    <div class="fw-bold">@(string.IsNullOrEmpty(Model.SemesterName) ? "—" : Model.SemesterName)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Số môn đã đăng ký</div>
+                    <div class="fs-4 fw-bold">@Model.RegisteredCourseCount</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng tín chỉ đã đăng ký</div>
+                    <div class="fs-4 fw-bold">@Model.RegisteredCredits</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bộ lọc -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-body">
+            <form method="get" asp-action="Registration" class="row g-3 align-items-end" role="search">
+                <div class="col-md-5">
+                    <label for="Search" class="form-label fw-bold">Từ khóa</label>
+                    <input id="Search" name="Search" value="@filter.Search" class="form-control" placeholder="Mã hoặc tên môn học" />
+                </div>
+                <div class="col-md-4">
+                    <label for="Status" class="form-label fw-bold">Trạng thái đăng ký</label>
+                    <select id="Status" name="Status" class="form-select">
+                        <option value="" selected="@(string.IsNullOrEmpty(filter.Status))">Tất cả</option>
+                        <option value="enrolled" selected="@(filter.Status == "enrolled")">Đã đăng ký</option>
+                        <option value="available" selected="@(filter.Status == "available")">Chưa đăng ký</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Lọc</button>
+                    @if (hasFilter)
+                    {
+                        <a asp-action="Registration" class="btn btn-outline-secondary">Xóa lọc</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Danh sách môn học -->
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-header bg-white pt-4 pb-0">
-            <h5 class="mb-0 text-success"><i class="bi bi-list-task"></i> Lớp học đang mở đăng ký (Học kỳ hiện tại)</h5>
+            <h5 class="mb-0 text-success"><i class="bi bi-list-task"></i> Môn học thuộc khoa của bạn</h5>
         </div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
+                    <caption class="visually-hidden">Danh sách môn học thuộc khoa của sinh viên</caption>
                     <thead class="table-light">
                         <tr>
-                            <th>Mã môn</th>
-                            <th>Tên môn học</th>
-                            <th>Tín chỉ</th>
-                            <th>Khoa (Department)</th>
-                            <th>Trạng thái đăng ký</th>
-                            <th class="text-end">Hành động</th>
+                            <th scope="col">Mã môn</th>
+                            <th scope="col">Tên môn học</th>
+                            <th scope="col" class="text-center">Tín chỉ</th>
+                            <th scope="col">Giảng viên</th>
+                            <th scope="col">Tiên quyết</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col" class="text-end">Hành động</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var item in Model)
+                        @if (!result.Items.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">Không tìm thấy môn học nào.</td>
+                            </tr>
+                        }
+                        @foreach (var item in result.Items)
                         {
                             <tr>
                                 <td><span class="badge bg-secondary">@item.Code</span></td>
                                 <td class="fw-bold">@item.Title</td>
-                                <td>@item.Credits</td>
-                                <td>@item.DepartmentName</td>
+                                <td class="text-center">@item.Credits</td>
                                 <td>
-                                    @if(item.IsEnrolled)
+                                    @if (string.IsNullOrWhiteSpace(item.LecturerName))
+                                    {
+                                        <span class="badge bg-warning text-dark">Chưa phân công</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-person-badge text-success"></i> @item.LecturerName
+                                    }
+                                </td>
+                                <td>@(string.IsNullOrEmpty(item.PrerequisiteCode) ? "—" : item.PrerequisiteCode)</td>
+                                <td>
+                                    @if (item.IsEnrolled)
                                     {
                                         <span class="badge bg-success"><i class="bi bi-check2"></i> Đã đăng ký</span>
                                     }
@@ -62,11 +156,20 @@
                                     }
                                 </td>
                                 <td class="text-end">
-                                    @if(item.IsEnrolled)
+                                    @if (item.IsEnrolled && item.HasGrade)
                                     {
-                                        <form asp-action="Drop" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đăng ký lớp này?');">
+                                        <span class="text-muted small">Đã có điểm</span>
+                                    }
+                                    else if (item.IsEnrolled)
+                                    {
+                                        <form asp-action="Drop" method="post" class="d-inline"
+                                              onsubmit="return confirm('Bạn có chắc chắn muốn hủy đăng ký môn @item.Code?');">
                                             <input type="hidden" name="courseId" value="@item.CourseId" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <input type="hidden" name="search" value="@filter.Search" />
+                                            <input type="hidden" name="status" value="@filter.Status" />
+                                            <input type="hidden" name="page" value="@result.Page" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    aria-label="Hủy đăng ký môn @item.Code">
                                                 <i class="bi bi-x-circle"></i> Hủy lớp
                                             </button>
                                         </form>
@@ -75,7 +178,11 @@
                                     {
                                         <form asp-action="Enroll" method="post" class="d-inline">
                                             <input type="hidden" name="courseId" value="@item.CourseId" />
-                                            <button type="submit" class="btn btn-sm btn-primary">
+                                            <input type="hidden" name="search" value="@filter.Search" />
+                                            <input type="hidden" name="status" value="@filter.Status" />
+                                            <input type="hidden" name="page" value="@result.Page" />
+                                            <button type="submit" class="btn btn-sm btn-primary" disabled="@(!Model.CanRegister)"
+                                                    aria-label="Đăng ký môn @item.Code">
                                                 <i class="bi bi-plus-circle"></i> Đăng ký
                                             </button>
                                         </form>
@@ -85,6 +192,17 @@
                         }
                     </tbody>
                 </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mt-3">
+                <div class="text-muted small">
+                    Hiển thị @from - @to trên tổng số @result.TotalCount môn học
+                </div>
+                <partial name="_Pagination" model="new SIMS.Web.Models.PaginationModel {
+                    Page = result.Page,
+                    TotalPages = result.TotalPages,
+                    TotalCount = result.TotalCount,
+                    PageSize = result.PageSize }" />
             </div>
         </div>
     </div>
