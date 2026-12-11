@@ -1,23 +1,23 @@
 @model SIMS.Application.DTOs.StudentGradesDto
 
 @{
-    ViewData["Title"] = "Kết quả học tập";
+    ViewData["Title"] = "Academic Results";
     const double passMark = 5.0;
 }
 
 <div class="container-fluid px-4">
     <h1 class="mt-4 text-primary"><i class="bi bi-award"></i> @ViewData["Title"]</h1>
     <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item"><a href="/">Tổng quan</a></li>
-        <li class="breadcrumb-item active">Bảng điểm</li>
+        <li class="breadcrumb-item"><a href="/">Overview</a></li>
+        <li class="breadcrumb-item active">Transcript</li>
     </ol>
 
-    <!-- Tổng hợp (tính trên toàn bộ môn đã có điểm) -->
+    <!-- Summary (calculated across all graded courses) -->
     <div class="row mb-4">
         <div class="col-xl-4 col-md-6 mb-3">
             <div class="card border-0 bg-primary text-white shadow h-100 rounded-3">
                 <div class="card-body">
-                    <div class="text-uppercase small mb-1">Tín chỉ tích lũy</div>
+                    <div class="text-uppercase small mb-1">Earned Credits</div>
                     <div class="h3 mb-0 fw-bold">@Model.PassedCredits</div>
                 </div>
             </div>
@@ -25,37 +25,37 @@
         <div class="col-xl-4 col-md-6 mb-3">
             <div class="card border-0 bg-success text-white shadow h-100 rounded-3">
                 <div class="card-body">
-                    <div class="text-uppercase small mb-1">Điểm trung bình (CPA)</div>
+                    <div class="text-uppercase small mb-1">Cumulative GPA (CPA)</div>
                     <div class="h3 mb-0 fw-bold">@(Model.Cpa.HasValue? Model.Cpa.Value.ToString("0.00") : "N/A")</div>
-                    <div class="small">Tính theo số tín chỉ của từng môn</div>
+                    <div class="small">Weighted by course credits</div>
                 </div>
             </div>
         </div>
         <div class="col-xl-4 col-md-6 mb-3">
             <div class="card border-0 bg-info text-dark shadow h-100 rounded-3">
                 <div class="card-body">
-                    <div class="text-uppercase small mb-1">Số môn đã có điểm</div>
+                    <div class="text-uppercase small mb-1">Graded Courses</div>
                     <div class="h3 mb-0 fw-bold">@Model.GradedCourseCount</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Bộ lọc -->
+    <!-- Filter -->
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-body">
             <form method="get" asp-action="MyGrades" class="row g-3 align-items-end" role="search">
                 <div class="col-md-5">
-                    <label for="semesterId" class="form-label fw-bold">Học kỳ</label>
+                    <label for="semesterId" class="form-label fw-bold">Semester</label>
                     <select id="semesterId" name="semesterId" class="form-select" asp-items="(SelectList)ViewBag.Semesters">
-                        <option value="">Tất cả học kỳ</option>
+                        <option value="">All semesters</option>
                     </select>
                 </div>
                 <div class="col-md-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Lọc</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Filter</button>
                     @if (Model.SemesterId.HasValue)
                     {
-                        <a asp-action="MyGrades" class="btn btn-outline-secondary">Xóa lọc</a>
+                        <a asp-action="MyGrades" class="btn btn-outline-secondary">Clear Filter</a>
                     }
                 </div>
             </form>
@@ -64,27 +64,27 @@
 
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-header bg-white pt-4 pb-0">
-            <h5 class="mb-0 text-dark"><i class="bi bi-list-columns-reverse"></i> Bảng điểm chi tiết</h5>
+            <h5 class="mb-0 text-dark"><i class="bi bi-list-columns-reverse"></i> Detailed Transcript</h5>
         </div>
         <div class="card-body">
             @if (!Model.Rows.Any())
             {
-                <div class="alert alert-info mb-0">Không có dữ liệu học tập nào phù hợp.</div>
+                <div class="alert alert-info mb-0">No matching academic records found.</div>
             }
             else
             {
                 <div class="table-responsive">
                     <table class="table table-hover align-middle">
-                        <caption class="visually-hidden">Bảng điểm chi tiết của sinh viên</caption>
+                        <caption class="visually-hidden">Student detailed transcript</caption>
                         <thead class="table-light">
                             <tr>
-                                <th scope="col">Học kỳ</th>
-                                <th scope="col">Mã môn</th>
-                                <th scope="col">Tên môn học</th>
-                                <th scope="col" class="text-center">Tín chỉ</th>
-                                <th scope="col">Giảng viên</th>
-                                <th scope="col" class="text-center">Điểm tổng kết</th>
-                                <th scope="col">Kết quả</th>
+                                <th scope="col">Semester</th>
+                                <th scope="col">Course Code</th>
+                                <th scope="col">Course Title</th>
+                                <th scope="col" class="text-center">Credits</th>
+                                <th scope="col">Faculty</th>
+                                <th scope="col" class="text-center">Final Grade</th>
+                                <th scope="col">Result</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -103,21 +103,21 @@
                                         }
                                         else
                                         {
-                                            <span class="text-muted fst-italic">Chưa có điểm</span>
+                                            <span class="text-muted fst-italic">Not graded</span>
                                         }
                                     </td>
                                     <td>
                                         @if (!item.Grade.HasValue)
                                         {
-                                            <span class="badge bg-warning text-dark">Đang học</span>
+                                            <span class="badge bg-warning text-dark">In Progress</span>
                                         }
                                         else if (item.Grade >= passMark)
                                         {
-                                            <span class="badge bg-success">Đạt</span>
+                                            <span class="badge bg-success">Passed</span>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-danger">Chưa đạt</span>
+                                            <span class="badge bg-danger">Failed</span>
                                         }
                                     </td>
                                 </tr>

@@ -1,0 +1,55 @@
+﻿@{
+    ViewData["Title"] = "Assign Student to Course";
+}
+
+<div class="container-fluid py-3">
+    <h2 class="fw-bold text-primary mb-1">Assign Student to Course</h2>
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-action="Index">Course Management</a></li>
+            <li class="breadcrumb-item active">Assign Student</li>
+        </ol>
+    </nav>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger">
+            <div asp-validation-summary="All" class="mb-0"></div>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h5 class="card-title fw-bold mb-3">Course Assignment Details</h5>
+            <form asp-action="AssignStudent" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Select Course</label>
+                        <select name="courseId" asp-items="ViewBag.Courses" class="form-select" required>
+                            <option value="">-- Select Course --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Select Student (Academic Program)</label>
+                        <select name="studentId" asp-items="ViewBag.Students" class="form-select" required>
+                            <option value="">-- Select Student --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Assign Student</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

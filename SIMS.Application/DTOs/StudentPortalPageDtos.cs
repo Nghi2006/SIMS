@@ -2,7 +2,7 @@
 
 namespace SIMS.Application.DTOs;
 
-// ===== Hồ sơ cá nhân =====
+// ===== Personal Profile =====
 public class StudentProfileDto
 {
     public string StudentCode { get; set; } = string.Empty;
@@ -16,11 +16,11 @@ public class StudentProfileDto
     public string? AvatarPath { get; set; }
 }
 
-// ===== Đăng ký môn học =====
+// ===== Course Registration =====
 public class RegistrationFilter
 {
-    public string? Search { get; set; }     // mã hoặc tên môn
-    public string? Status { get; set; }     // "enrolled" = đã đăng ký, "available" = chưa đăng ký
+    public string? Search { get; set; }     // Course code or title
+    public string? Status { get; set; }     // "enrolled" = registered, "available" = not registered
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 10;
 }
@@ -48,7 +48,7 @@ public class RegistrationPageDto
     public PagedResult<RegistrationCourseDto> Courses { get; set; } = new();
 }
 
-// ===== Bảng điểm =====
+// ===== Transcript =====
 public class GradeRowDto
 {
     public string SemesterName { get; set; } = string.Empty;
@@ -63,7 +63,7 @@ public class StudentGradesDto
 {
     public Guid? SemesterId { get; set; }
 
-    // Tính trên toàn bộ môn đã có điểm, không phụ thuộc bộ lọc học kỳ
+    // Calculated across all graded courses, independent of the semester filter
     public int PassedCredits { get; set; }
     public double? Cpa { get; set; }
     public int GradedCourseCount { get; set; }

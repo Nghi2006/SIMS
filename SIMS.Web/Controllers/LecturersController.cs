@@ -23,7 +23,7 @@ public class LecturersController : Controller
 
         var result = await _lecturerService.GetLecturersAsync(filter);
 
-        // Nếu số trang vượt quá trang cuối (ví dụ sau khi lọc) thì lùi về trang cuối
+        // If page exceeds the last page (e.g., after filtering), fall back to the last page
         if (result.TotalPages > 0 && filter.Page > result.TotalPages)
         {
             filter.Page = result.TotalPages;
@@ -61,11 +61,11 @@ public class LecturersController : Controller
             var (success, error) = await _lecturerService.CreateAsync(model);
             if (success)
             {
-                TempData["SuccessMessage"] = "Đã thêm giảng viên thành công!";
+                TempData["SuccessMessage"] = "Lecturer added successfully!";
                 return RedirectToAction(nameof(Index));
             }
 
-            ModelState.AddModelError(string.Empty, error ?? "Không thể thêm giảng viên.");
+            ModelState.AddModelError(string.Empty, error ?? "Unable to add lecturer.");
         }
 
         await LoadDepartmentsAsync(model.DepartmentId);
@@ -92,11 +92,11 @@ public class LecturersController : Controller
             var (success, error) = await _lecturerService.UpdateAsync(model);
             if (success)
             {
-                TempData["SuccessMessage"] = "Đã cập nhật giảng viên thành công!";
+                TempData["SuccessMessage"] = "Lecturer updated successfully!";
                 return RedirectToAction(nameof(Index));
             }
 
-            ModelState.AddModelError(string.Empty, error ?? "Không thể cập nhật giảng viên.");
+            ModelState.AddModelError(string.Empty, error ?? "Unable to update lecturer.");
         }
 
         await LoadDepartmentsAsync(model.DepartmentId);
@@ -110,9 +110,9 @@ public class LecturersController : Controller
         var (success, error) = await _lecturerService.DeleteAsync(id);
 
         if (success)
-            TempData["SuccessMessage"] = "Đã xóa giảng viên thành công!";
+            TempData["SuccessMessage"] = "Lecturer deleted successfully!";
         else
-            TempData["ErrorMessage"] = error ?? "Không thể xóa giảng viên này.";
+            TempData["ErrorMessage"] = error ?? "Unable to delete this lecturer.";
 
         return RedirectToAction(nameof(Index));
     }

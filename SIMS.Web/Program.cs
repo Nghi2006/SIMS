@@ -1,21 +1,27 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using SIMS.Domain.Entities;
-using SIMS.Domain.Interfaces;
-using SIMS.Persistence.Data;
-using SIMS.Persistence.Repositories;
 using SIMS.Application.Interfaces;
 using SIMS.Application.Services;
+using SIMS.Domain.Entities;
+using SIMS.Domain.Interfaces;
+using SIMS.Persistence.CsvStorage;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add Database
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Configure CSV storage directory (SIMS.Web/App_Data)
+builder.Services.Configure<CsvStorageOptions>(options =>
+{
+    options.DataDirectory = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+});
 
-// Add Identity
+// Add DI for CSV Repositories and Unit of Work
+builder.Services.AddScoped<CsvUnitOfWork>();
+builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<CsvUnitOfWork>());
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(CsvGenericRepository<>));
+
+// Add Identity with CSV Stores
 builder.Services.AddIdentity<AppUser, IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddUserStore<CsvUserStore>()
+    .AddRoleStore<CsvRoleStore>()
     .AddDefaultUI()
     .AddDefaultTokenProviders();
 
@@ -25,16 +31,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Identity/Account/AccessDenied";
 });
 
-// Add DI for Repositories and Unit of Work
-builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-
 // Add DI for Services
-builder.Services.AddScoped<IStudentService, StudentService>();
-builder.Services.AddScoped<IFacultyService, FacultyService>();
-builder.Services.AddScoped<ICourseService, CourseService>();
-builder.Services.AddScoped<IStudentPortalService, StudentPortalService>();
-builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<IStudentService, StudentService>();
 builder.Services.AddScoped<IFacultyService, FacultyService>();
 builder.Services.AddScoped<ICourseService, CourseService>();
@@ -49,18 +46,18 @@ builder.Services.AddRazorPages();
 
 var app = builder.Build();
 
-// Seed data
+// Seed CSV data
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     try
     {
-        await DbInitializer.SeedUsersAndRolesAsync(services);
+        await CsvInitializer.SeedUsersAndRolesAsync(services);
     }
     catch (Exception ex)
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "An error occurred seeding the DB.");
+        logger.LogError(ex, "An error occurred seeding the CSV files.");
     }
 }
 
@@ -84,3 +81,5 @@ app.MapControllerRoute(
 app.MapRazorPages();
 
 app.Run();
+
+public partial class Program { }

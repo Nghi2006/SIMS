@@ -1,34 +1,34 @@
 @model SIMS.Application.DTOs.TeachingClassesDto
 
 @{
-    ViewData["Title"] = "Lớp đang dạy";
+    ViewData["Title"] = "Assigned Classes";
     var search = ViewBag.Search as string;
 }
 
 <div class="container-fluid px-4">
     <h1 class="mt-4 text-primary"><i class="bi bi-easel-fill"></i> @ViewData["Title"]</h1>
     <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item"><a href="/">Tổng quan</a></li>
-        <li class="breadcrumb-item active">Lớp đang dạy</li>
+        <li class="breadcrumb-item"><a href="/">Overview</a></li>
+        <li class="breadcrumb-item active">Assigned Classes</li>
     </ol>
 
-    <!-- Bộ lọc -->
+    <!-- Filter -->
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-body">
             <form method="get" asp-action="Index" class="row g-3 align-items-end" role="search">
                 <div class="col-md-4">
-                    <label for="semesterId" class="form-label fw-bold">Học kỳ</label>
+                    <label for="semesterId" class="form-label fw-bold">Semester</label>
                     <select id="semesterId" name="semesterId" class="form-select" asp-items="(SelectList)ViewBag.Semesters"></select>
                 </div>
                 <div class="col-md-5">
-                    <label for="search" class="form-label fw-bold">Từ khóa</label>
-                    <input id="search" name="search" value="@search" class="form-control" placeholder="Mã hoặc tên môn học" />
+                    <label for="search" class="form-label fw-bold">Keyword</label>
+                    <input id="search" name="search" value="@search" class="form-control" placeholder="Course code or title" />
                 </div>
                 <div class="col-md-3 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Lọc</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Filter</button>
                     @if (!string.IsNullOrWhiteSpace(search))
                     {
-                        <a asp-action="Index" asp-route-semesterId="@Model.SemesterId" class="btn btn-outline-secondary">Xóa lọc</a>
+                        <a asp-action="Index" asp-route-semesterId="@Model.SemesterId" class="btn btn-outline-secondary">Clear Filter</a>
                     }
                 </div>
             </form>
@@ -38,7 +38,7 @@
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
             <h5 class="mb-0">
-                <i class="bi bi-table me-1"></i> Danh sách lớp đang phụ trách
+                <i class="bi bi-table me-1"></i> Assigned Classes List
                 @if (!string.IsNullOrEmpty(Model.SemesterName))
                 {
                     <span class="badge bg-info text-dark ms-2">@Model.SemesterName</span>
@@ -48,16 +48,16 @@
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
-                    <caption class="visually-hidden">Các lớp mà giảng viên đang phụ trách trong học kỳ đã chọn</caption>
+                    <caption class="visually-hidden">Classes taught by the faculty member in the selected semester</caption>
                     <thead class="table-light">
                         <tr>
-                            <th scope="col">Mã môn</th>
-                            <th scope="col">Tên môn</th>
-                            <th scope="col" class="text-center">Tín chỉ</th>
-                            <th scope="col">Khoa</th>
-                            <th scope="col" class="text-center">Sinh viên</th>
-                            <th scope="col" class="text-center">Chưa có điểm</th>
-                            <th scope="col" class="text-end">Hành động</th>
+                            <th scope="col">Course Code</th>
+                            <th scope="col">Course Title</th>
+                            <th scope="col" class="text-center">Credits</th>
+                            <th scope="col">Department</th>
+                            <th scope="col" class="text-center">Students</th>
+                            <th scope="col" class="text-center">Ungraded</th>
+                            <th scope="col" class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -66,8 +66,8 @@
                             <tr>
                                 <td colspan="7" class="text-center text-muted py-4">
                                     @(string.IsNullOrWhiteSpace(search)
-                                                                    ? "Bạn chưa được phân công môn học nào."
-                                                                    : "Không tìm thấy lớp nào phù hợp.")
+                                                                    ? "You have not been assigned any courses yet."
+                                                                    : "No matching classes found.")
                             </td>
                         </tr>
                                                 }
@@ -90,13 +90,13 @@
                                     }
                                     else
                                     {
-                                        <span class="badge bg-success">Đã đủ</span>
+                                        <span class="badge bg-success">Completed</span>
                                     }
                                 </td>
                                 <td class="text-end">
                                     <a asp-action="CourseGrades" asp-route-id="@c.CourseId" asp-route-semesterId="@Model.SemesterId"
-                                       class="btn btn-sm btn-primary" aria-label="Xem lớp và nhập điểm môn @c.Code">
-                                        <i class="bi bi-pencil-square"></i> Danh sách lớp &amp; nhập điểm
+                                       class="btn btn-sm btn-primary" aria-label="View class roster and enter grades for course @c.Code">
+                                        <i class="bi bi-pencil-square"></i> Class Roster &amp; Grades
                                     </a>
                                 </td>
                             </tr>

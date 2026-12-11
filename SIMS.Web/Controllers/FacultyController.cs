@@ -19,7 +19,7 @@ public class FacultyController : Controller
 
     private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-    // ===== Các lớp đang dạy =====
+    // ===== Assigned Classes =====
     public async Task<IActionResult> Index(Guid? semesterId, string? search)
     {
         var userId = CurrentUserId;
@@ -32,7 +32,7 @@ public class FacultyController : Controller
         return View(model);
     }
 
-    // ===== Danh sách lớp và nhập điểm =====
+    // ===== Class Roster & Grade Entry =====
     public async Task<IActionResult> CourseGrades(Guid id, Guid? semesterId, string? search, string? status)
     {
         var userId = CurrentUserId;
@@ -41,7 +41,7 @@ public class FacultyController : Controller
         var filter = new ClassFilter { SemesterId = semesterId, Search = search, Status = status };
         var model = await _facultyService.GetClassDetailAsync(userId, id, filter);
 
-        // Không tồn tại hoặc không phải môn của giảng viên này
+        // Does not exist or is not assigned to this faculty member
         if (model == null) return NotFound();
 
         ViewBag.Semesters = new SelectList(await _facultyService.GetSemestersAsync(), "Id", "Name", model.SemesterId);
@@ -59,15 +59,15 @@ public class FacultyController : Controller
 
         if (!ModelState.IsValid)
         {
-            TempData["ErrorMessage"] = "Không thể lưu điểm. Điểm phải nằm trong khoảng từ 0 đến 10.";
+            TempData["ErrorMessage"] = "Unable to save grades. Grades must be between 0 and 10.";
         }
         else
         {
             var (success, error) = await _facultyService.SaveGradesAsync(userId, courseId, semesterId, grades);
             if (success)
-                TempData["SuccessMessage"] = "Đã lưu điểm thành công!";
+                TempData["SuccessMessage"] = "Grades saved successfully!";
             else
-                TempData["ErrorMessage"] = error ?? "Không thể lưu điểm.";
+                TempData["ErrorMessage"] = error ?? "Unable to save grades.";
         }
 
         return RedirectToAction(nameof(CourseGrades), new { id = courseId, semesterId });

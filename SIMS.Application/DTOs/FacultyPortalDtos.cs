@@ -2,12 +2,12 @@
 
 namespace SIMS.Application.DTOs;
 
-// Bộ lọc danh sách sinh viên trong một lớp
+// Filter for the student roster in a class
 public class ClassFilter
 {
     public Guid? SemesterId { get; set; }
-    public string? Search { get; set; }     // mã SV, họ tên hoặc email
-    public string? Status { get; set; }     // "graded" = đã có điểm, "ungraded" = chưa có điểm
+    public string? Search { get; set; }     // Student ID, full name, or email
+    public string? Status { get; set; }     // "graded" = graded, "ungraded" = ungraded
 }
 
 public class TeachingClassDto
@@ -48,11 +48,11 @@ public class ClassDetailDto
     public Guid? SemesterId { get; set; }
     public string? SemesterName { get; set; }
 
-    // Tổng của cả lớp (không phụ thuộc bộ lọc)
+    // Class totals (independent of filters)
     public int TotalStudents { get; set; }
     public int UngradedCount { get; set; }
 
-    // Danh sách sau khi lọc
+    // Filtered student list
     public List<ClassStudentDto> Students { get; set; } = new();
 }
 
@@ -61,6 +61,6 @@ public class GradeInputDto
     [Required]
     public Guid EnrollmentId { get; set; }
 
-    [Range(0, 10, ErrorMessage = "Điểm phải nằm trong khoảng từ 0 đến 10")]
+    [Range(0, 10, ErrorMessage = "Grade must be between 0 and 10")]
     public double? Grade { get; set; }
 }

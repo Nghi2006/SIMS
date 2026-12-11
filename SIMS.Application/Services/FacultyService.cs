@@ -30,7 +30,7 @@ public class FacultyService : IFacultyService
         return faculties.FirstOrDefault();
     }
 
-    // Học kỳ được chọn; nếu không chọn thì lấy học kỳ đang diễn ra, rồi đến học kỳ mới nhất
+    // Selected semester; if none is selected, fall back to the active semester, then the latest semester
     private async Task<Semester?> ResolveSemesterAsync(Guid? semesterId)
     {
         var all = (await _unitOfWork.Repository<Semester>().FindAsync(s => true)).ToList();
@@ -51,7 +51,7 @@ public class FacultyService : IFacultyService
         return semesters.OrderByDescending(s => s.StartDate).ToList();
     }
 
-    // ===== Các lớp đang dạy =====
+    // ===== Assigned Classes =====
     public async Task<TeachingClassesDto> GetTeachingClassesAsync(string userId, Guid? semesterId, string? search)
     {
         var semester = await ResolveSemesterAsync(semesterId);
@@ -100,7 +100,7 @@ public class FacultyService : IFacultyService
         return result;
     }
 
-    // ===== Danh sách sinh viên của một lớp =====
+    // ===== Class Student Roster =====
     public async Task<ClassDetailDto?> GetClassDetailAsync(string userId, Guid courseId, ClassFilter filter)
     {
         var faculty = await GetFacultyAsync(userId);
@@ -108,7 +108,7 @@ public class FacultyService : IFacultyService
 
         var course = await _unitOfWork.Repository<Course>().GetByIdAsync(courseId, "Department");
 
-        // Kiểm tra quyền: môn học phải do chính giảng viên này phụ trách
+        // Authorization check: the course must be assigned to this faculty member
         if (course == null || course.AssignedFacultyId != faculty.Id) return null;
 
         var semester = await ResolveSemesterAsync(filter.SemesterId);
@@ -165,28 +165,28 @@ public class FacultyService : IFacultyService
         };
     }
 
-    // ===== Lưu điểm =====
+    // ===== Save Grades =====
     public async Task<(bool Success, string? Error)> SaveGradesAsync(
         string userId, Guid courseId, Guid semesterId, IEnumerable<GradeInputDto> grades)
     {
         var faculty = await GetFacultyAsync(userId);
-        if (faculty == null) return (false, "Không tìm thấy hồ sơ giảng viên.");
+        if (faculty == null) return (false, "Faculty profile not found.");
 
         var course = await _unitOfWork.Repository<Course>().GetByIdAsync(courseId, NoIncludes);
         if (course == null || course.AssignedFacultyId != faculty.Id)
-            return (false, "Bạn không có quyền nhập điểm cho môn học này.");
+            return (false, "You do not have permission to enter grades for this course.");
 
         var inputs = grades.ToList();
         if (inputs.Any(g => g.Grade is < 0 or > 10))
-            return (false, "Điểm phải nằm trong khoảng từ 0 đến 10.");
+            return (false, "Grades must be between 0 and 10.");
 
-        // Chỉ nhận những bản ghi đăng ký thuộc đúng lớp (môn học và học kỳ) này
+        // Only accept enrollment records belonging to this specific class (course and semester)
         var enrollments = (await _unitOfWork.Repository<Enrollment>()
             .FindAsync(e => e.CourseId == courseId && e.SemesterId == semesterId))
             .ToDictionary(e => e.Id);
 
         if (inputs.Any(g => !enrollments.ContainsKey(g.EnrollmentId)))
-            return (false, "Dữ liệu không hợp lệ: có sinh viên không thuộc lớp này.");
+            return (false, "Invalid data: one or more students do not belong to this class.");
 
         foreach (var input in inputs)
         {

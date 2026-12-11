@@ -29,23 +29,23 @@ public class LecturerService : ILecturerService
         return string.IsNullOrEmpty(name) ? fallback : name;
     }
 
-    // Dịch các lỗi mật khẩu / email của Identity sang tiếng Việt
+    // Translate Identity password/email errors into user-friendly messages
     private static string TranslateIdentityError(IdentityError error) => error.Code switch
     {
-        "PasswordTooShort" => "Mật khẩu quá ngắn (tối thiểu 6 ký tự).",
-        "PasswordRequiresDigit" => "Mật khẩu phải có ít nhất một chữ số.",
-        "PasswordRequiresLower" => "Mật khẩu phải có ít nhất một chữ thường.",
-        "PasswordRequiresUpper" => "Mật khẩu phải có ít nhất một chữ hoa.",
-        "PasswordRequiresNonAlphanumeric" => "Mật khẩu phải có ít nhất một ký tự đặc biệt (ví dụ @, #, !).",
-        "DuplicateUserName" or "DuplicateEmail" => "Email đã được sử dụng.",
-        "InvalidEmail" or "InvalidUserName" => "Email không hợp lệ.",
+        "PasswordTooShort" => "Password is too short (minimum 6 characters).",
+        "PasswordRequiresDigit" => "Password must contain at least one digit.",
+        "PasswordRequiresLower" => "Password must contain at least one lowercase letter.",
+        "PasswordRequiresUpper" => "Password must contain at least one uppercase letter.",
+        "PasswordRequiresNonAlphanumeric" => "Password must contain at least one special character (e.g., @, #, !).",
+        "DuplicateUserName" or "DuplicateEmail" => "Email is already in use.",
+        "InvalidEmail" or "InvalidUserName" => "Invalid email address.",
         _ => error.Description
     };
 
     private static string JoinErrors(IdentityResult result) =>
         string.Join(" ", result.Errors.Select(TranslateIdentityError));
 
-    // ===== Danh sách giảng viên có lọc và phân trang =====
+    // ===== Filtered and paginated lecturer list =====
     public async Task<PagedResult<LecturerDto>> GetLecturersAsync(LecturerFilter filter)
     {
         var search = filter.Search?.Trim();
@@ -66,7 +66,7 @@ public class LecturerService : ILecturerService
             filter.PageSize,
             "User", "Department");
 
-        // Đếm số môn phụ trách của từng giảng viên trong trang hiện tại
+        // Count assigned courses for each lecturer on the current page
         var items = new List<LecturerDto>();
         foreach (var f in page.Items)
         {
@@ -98,7 +98,7 @@ public class LecturerService : ILecturerService
         return departments.OrderBy(d => d.Name).ToList();
     }
 
-    // ===== Chi tiết =====
+    // ===== Details =====
     public async Task<LecturerDetailDto?> GetLecturerDetailAsync(Guid id)
     {
         var faculty = await _unitOfWork.Repository<Faculty>().GetByIdAsync(id, "User", "Department");
@@ -147,7 +147,7 @@ public class LecturerService : ILecturerService
         };
     }
 
-    // ===== Thêm giảng viên (tạo tài khoản đăng nhập + hồ sơ giảng viên) =====
+    // ===== Create Lecturer (creates login account + faculty profile) =====
     public async Task<(bool Success, string? Error)> CreateAsync(CreateLecturerDto dto)
     {
         var email = dto.Email.Trim();
@@ -155,13 +155,13 @@ public class LecturerService : ILecturerService
         var departmentId = dto.DepartmentId!.Value;
 
         if (await _userManager.FindByEmailAsync(email) != null)
-            return (false, "Email đã được sử dụng.");
+            return (false, "Email is already in use.");
 
         if (await _unitOfWork.Repository<Faculty>().CountAsync(f => f.FacultyId == code) > 0)
-            return (false, "Mã giảng viên đã tồn tại.");
+            return (false, "Faculty ID already exists.");
 
         if (await _unitOfWork.Repository<Department>().CountAsync(d => d.Id == departmentId) == 0)
-            return (false, "Khoa được chọn không tồn tại.");
+            return (false, "Selected department does not exist.");
 
         var user = new AppUser
         {
@@ -198,28 +198,28 @@ public class LecturerService : ILecturerService
         }
         catch
         {
-            // Hoàn tác: xóa tài khoản vừa tạo để không để lại tài khoản không có hồ sơ
+            // Rollback: delete the newly created account so no orphaned account remains without a profile
             await _userManager.DeleteAsync(user);
-            return (false, "Không thể lưu hồ sơ giảng viên. Vui lòng thử lại.");
+            return (false, "Unable to save faculty profile. Please try again.");
         }
 
         return (true, null);
     }
 
-    // ===== Sửa =====
+    // ===== Update =====
     public async Task<(bool Success, string? Error)> UpdateAsync(UpdateLecturerDto dto)
     {
         var faculty = await _unitOfWork.Repository<Faculty>().GetByIdAsync(dto.Id, "User");
-        if (faculty == null) return (false, "Không tìm thấy giảng viên.");
+        if (faculty == null) return (false, "Lecturer not found.");
 
         var code = dto.FacultyCode.Trim().ToUpperInvariant();
         var departmentId = dto.DepartmentId!.Value;
 
         if (await _unitOfWork.Repository<Faculty>().CountAsync(f => f.FacultyId == code && f.Id != dto.Id) > 0)
-            return (false, "Mã giảng viên đã tồn tại.");
+            return (false, "Faculty ID already exists.");
 
         if (await _unitOfWork.Repository<Department>().CountAsync(d => d.Id == departmentId) == 0)
-            return (false, "Khoa được chọn không tồn tại.");
+            return (false, "Selected department does not exist.");
 
         if (faculty.User != null)
         {
@@ -242,22 +242,22 @@ public class LecturerService : ILecturerService
         return (true, null);
     }
 
-    // ===== Xóa (xóa mềm + khóa tài khoản đăng nhập) =====
+    // ===== Delete (soft delete + lock login account) =====
     public async Task<(bool Success, string? Error)> DeleteAsync(Guid id)
     {
         var faculty = await _unitOfWork.Repository<Faculty>().GetByIdAsync(id, "User");
-        if (faculty == null) return (false, "Không tìm thấy giảng viên.");
+        if (faculty == null) return (false, "Lecturer not found.");
 
         var courseCount = await _unitOfWork.Repository<Course>().CountAsync(c => c.AssignedFacultyId == id);
         if (courseCount > 0)
         {
             return (false,
-                $"Giảng viên đang phụ trách {courseCount} môn học. Hãy phân công lại giảng viên khác trước khi xóa.");
+                $"This lecturer is assigned to {courseCount} courses. Please reassign them to another lecturer before deleting.");
         }
 
         if (faculty.User != null)
         {
-            // Khóa tài khoản để người này không thể đăng nhập nữa
+            // Lock the account so this user can no longer sign in
             faculty.User.IsActive = false;
             await _userManager.UpdateAsync(faculty.User);
             await _userManager.SetLockoutEnabledAsync(faculty.User, true);

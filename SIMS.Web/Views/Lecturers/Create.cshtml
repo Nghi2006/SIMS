@@ -1,14 +1,14 @@
 ﻿@model SIMS.Application.DTOs.CreateLecturerDto
 
 @{
-    ViewData["Title"] = "Thêm Giảng viên mới";
+    ViewData["Title"] = "Add New Lecturer";
 }
 
 <div class="container-fluid px-4">
     <h1 class="mt-4 text-primary"><i class="bi bi-person-workspace"></i> @ViewData["Title"]</h1>
     <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item"><a asp-action="Index">Quản lý Giảng viên</a></li>
-        <li class="breadcrumb-item active">Thêm mới</li>
+        <li class="breadcrumb-item"><a asp-action="Index">Lecturer Management</a></li>
+        <li class="breadcrumb-item active">Add New</li>
     </ol>
 
     <form asp-action="Create" method="post">
@@ -16,13 +16,13 @@
 
         <div class="card mb-4 shadow-sm border-0">
             <div class="card-header bg-white pt-4 pb-0">
-                <h5 class="mb-0">Thông tin giảng viên</h5>
+                <h5 class="mb-0">Lecturer Information</h5>
             </div>
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-3 mb-3">
                         <label asp-for="FacultyCode" class="form-label fw-bold"></label>
-                        <input asp-for="FacultyCode" class="form-control" placeholder="VD: F129" />
+                        <input asp-for="FacultyCode" class="form-control" placeholder="e.g., F129" />
                         <span asp-validation-for="FacultyCode" class="text-danger"></span>
                     </div>
                     <div class="col-md-5 mb-3">
@@ -41,13 +41,13 @@
                     <div class="col-md-4 mb-3">
                         <label asp-for="DepartmentId" class="form-label fw-bold"></label>
                         <select asp-for="DepartmentId" class="form-select" asp-items="(SelectList)ViewBag.Departments">
-                            <option value="">-- Chọn Khoa --</option>
+                            <option value="">-- Select Department --</option>
                         </select>
                         <span asp-validation-for="DepartmentId" class="text-danger"></span>
                     </div>
                     <div class="col-md-4 mb-3">
                         <label asp-for="Title" class="form-label fw-bold"></label>
-                        <input asp-for="Title" class="form-control" list="titleOptions" placeholder="VD: Dr, MSc" />
+                        <input asp-for="Title" class="form-control" list="titleOptions" placeholder="e.g., Dr, MSc" />
                         <datalist id="titleOptions">
                             <option value="Prof"></option>
                             <option value="Dr"></option>
@@ -74,7 +74,7 @@
 
         <div class="card mb-4 shadow-sm border-0">
             <div class="card-header bg-white pt-4 pb-0">
-                <h5 class="mb-0">Tài khoản đăng nhập</h5>
+                <h5 class="mb-0">Login Account</h5>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -86,7 +86,7 @@
                     <div class="col-md-4 mb-3">
                         <label asp-for="Password" class="form-label fw-bold"></label>
                         <input asp-for="Password" class="form-control" autocomplete="new-password" />
-                        <div class="form-text">Ít nhất 6 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.</div>
+                        <div class="form-text">At least 6 characters, including uppercase, lowercase, digit, and special character.</div>
                         <span asp-validation-for="Password" class="text-danger"></span>
                     </div>
                     <div class="col-md-4 mb-3">
@@ -99,8 +99,8 @@
         </div>
 
         <div class="mb-4">
-            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save"></i> Lưu Giảng viên</button>
-            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Hủy bỏ</a>
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save"></i> Save Lecturer</button>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
         </div>
     </form>
 </div>

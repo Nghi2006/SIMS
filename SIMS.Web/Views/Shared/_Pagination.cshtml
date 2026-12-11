@@ -1,7 +1,7 @@
 ﻿@model SIMS.Web.Models.PaginationModel
 
 @{
-    // Giữ nguyên các tham số lọc đang có trên URL, chỉ đổi số trang
+    // Keep existing filter parameters in the URL, only change the page number
     string PageUrl(int p)
     {
         var values = new RouteValueDictionary();
@@ -22,11 +22,11 @@
 
 @if (Model.TotalPages > 1)
 {
-    <nav aria-label="Phân trang">
+    <nav aria-label="Pagination">
         <ul class="pagination justify-content-center mb-0">
             <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
                 <a class="page-link" href="@PageUrl(Math.Max(1, Model.Page - 1))"
-                   aria-label="Trang trước"
+                   aria-label="Previous page"
                    tabindex="@(Model.Page <= 1 ? "-1" : null)"
                    aria-disabled="@(Model.Page <= 1 ? "true" : null)">&laquo;</a>
             </li>
@@ -59,7 +59,7 @@
 
             <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
                 <a class="page-link" href="@PageUrl(Math.Min(Model.TotalPages, Model.Page + 1))"
-                   aria-label="Trang sau"
+                   aria-label="Next page"
                    tabindex="@(Model.Page >= Model.TotalPages ? "-1" : null)"
                    aria-disabled="@(Model.Page >= Model.TotalPages ? "true" : null)">&raquo;</a>
             </li>

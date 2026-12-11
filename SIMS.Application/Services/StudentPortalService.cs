@@ -41,7 +41,7 @@ public class StudentPortalService : IStudentPortalService
         return semesters.FirstOrDefault();
     }
 
-    // ===================== HỒ SƠ =====================
+    // ===================== PROFILE =====================
     public async Task<StudentProfileDto?> GetProfileAsync(string userId)
     {
         var student = await GetStudentAsync(userId, "User", "Department");
@@ -73,7 +73,7 @@ public class StudentPortalService : IStudentPortalService
         return result.Succeeded ? (true, previous) : (false, null);
     }
 
-    // ===================== ĐĂNG KÝ MÔN HỌC =====================
+    // ===================== COURSE REGISTRATION =====================
     public async Task<RegistrationPageDto?> GetRegistrationAsync(string userId, RegistrationFilter filter)
     {
         var student = await GetStudentAsync(userId, "Department");
@@ -82,7 +82,7 @@ public class StudentPortalService : IStudentPortalService
         var semester = await GetActiveSemesterAsync();
         var studentId = student.Id;
 
-        // Các môn sinh viên đã đăng ký trong học kỳ hiện tại
+        // Courses the student has already registered for in the current semester
         var enrollments = new List<Enrollment>();
         if (semester != null)
         {
@@ -101,7 +101,7 @@ public class StudentPortalService : IStudentPortalService
             registeredCredits = enrolledCourses.Sum(c => c.Credits);
         }
 
-        // Chỉ hiển thị môn học thuộc khoa của sinh viên
+        // Only display courses belonging to the student's department
         var departmentId = student.DepartmentId;
         var term = filter.Search?.Trim();
         var status = filter.Status;
@@ -150,26 +150,26 @@ public class StudentPortalService : IStudentPortalService
     public async Task<(bool Success, string? Error)> EnrollAsync(string userId, Guid courseId)
     {
         var student = await GetStudentAsync(userId);
-        if (student == null) return (false, "Không tìm thấy hồ sơ sinh viên.");
+        if (student == null) return (false, "Student profile not found.");
 
         var semester = await GetActiveSemesterAsync();
-        if (semester == null) return (false, "Hiện chưa có học kỳ nào mở đăng ký.");
+        if (semester == null) return (false, "No semester is currently open for registration.");
 
         var course = await _unitOfWork.Repository<Course>().GetByIdAsync(courseId, NoIncludes);
-        if (course == null) return (false, "Môn học không tồn tại.");
+        if (course == null) return (false, "Course does not exist.");
 
-        // Chỉ được đăng ký môn thuộc khoa của mình
+        // Students may only register for courses within their own department
         if (course.DepartmentId != student.DepartmentId)
-            return (false, "Bạn chỉ được đăng ký môn học thuộc khoa của mình.");
+            return (false, "You can only register for courses within your own department.");
 
         var studentId = student.Id;
         var semesterId = semester.Id;
 
         var alreadyEnrolled = await _unitOfWork.Repository<Enrollment>().CountAsync(e =>
             e.StudentId == studentId && e.CourseId == courseId && e.SemesterId == semesterId);
-        if (alreadyEnrolled > 0) return (false, "Bạn đã đăng ký môn này trong học kỳ hiện tại.");
+        if (alreadyEnrolled > 0) return (false, "You are already registered for this course in the current semester.");
 
-        // Môn tiên quyết: phải đã có điểm đạt
+        // Prerequisite course: must have a passing grade
         if (course.PrerequisiteCourseId.HasValue)
         {
             var prerequisiteId = course.PrerequisiteCourseId.Value;
@@ -179,7 +179,7 @@ public class StudentPortalService : IStudentPortalService
             if (passed == 0)
             {
                 var prerequisite = await _unitOfWork.Repository<Course>().GetByIdAsync(prerequisiteId, NoIncludes);
-                return (false, $"Bạn chưa hoàn thành môn tiên quyết {prerequisite?.Code}.");
+                return (false, $"You have not completed the prerequisite course {prerequisite?.Code}.");
             }
         }
 
@@ -192,16 +192,16 @@ public class StudentPortalService : IStudentPortalService
         });
 
         var saved = await _unitOfWork.CompleteAsync() > 0;
-        return saved ? (true, null) : (false, "Không thể lưu đăng ký. Vui lòng thử lại.");
+        return saved ? (true, null) : (false, "Unable to save registration. Please try again.");
     }
 
     public async Task<(bool Success, string? Error)> DropAsync(string userId, Guid courseId)
     {
         var student = await GetStudentAsync(userId);
-        if (student == null) return (false, "Không tìm thấy hồ sơ sinh viên.");
+        if (student == null) return (false, "Student profile not found.");
 
         var semester = await GetActiveSemesterAsync();
-        if (semester == null) return (false, "Hiện chưa có học kỳ nào mở đăng ký.");
+        if (semester == null) return (false, "No semester is currently open for registration.");
 
         var studentId = student.Id;
         var semesterId = semester.Id;
@@ -209,17 +209,17 @@ public class StudentPortalService : IStudentPortalService
         var enrollment = (await _unitOfWork.Repository<Enrollment>().FindAsync(e =>
             e.StudentId == studentId && e.CourseId == courseId && e.SemesterId == semesterId)).FirstOrDefault();
 
-        if (enrollment == null) return (false, "Không tìm thấy thông tin đăng ký môn này.");
+        if (enrollment == null) return (false, "Enrollment record not found for this course.");
 
-        // Môn đã có điểm thì không được hủy
-        if (enrollment.Grade != null) return (false, "Không thể hủy môn học đã có điểm.");
+        // Graded courses cannot be dropped
+        if (enrollment.Grade != null) return (false, "Cannot drop a course that has already been graded.");
 
         _unitOfWork.Repository<Enrollment>().Remove(enrollment);
         await _unitOfWork.CompleteAsync();
         return (true, null);
     }
 
-    // ===================== BẢNG ĐIỂM =====================
+    // ===================== TRANSCRIPT =====================
     public async Task<IEnumerable<Semester>> GetSemestersAsync()
     {
         var semesters = await _unitOfWork.Repository<Semester>().FindAsync(s => true);
@@ -235,7 +235,7 @@ public class StudentPortalService : IStudentPortalService
         var all = (await _unitOfWork.Repository<Enrollment>()
             .FindAsync(e => e.StudentId == studentId, "Course.AssignedFaculty.User", "Semester")).ToList();
 
-        // CPA tính theo tín chỉ trên toàn bộ môn đã có điểm (không phụ thuộc bộ lọc học kỳ)
+        // CPA is weighted by credits across all graded courses (independent of the semester filter)
         var graded = all.Where(e => e.Grade != null && e.Course != null).ToList();
         var gradedCredits = graded.Sum(e => e.Course!.Credits);
 

@@ -1,39 +1,39 @@
 ﻿@model SIMS.Application.DTOs.FacultyDashboardDto
 
 @{
-    ViewData["Title"] = "Tổng quan giảng viên";
+    ViewData["Title"] = "Faculty Dashboard";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2><i class="bi bi-easel-fill"></i> Xin chào, @Model.Title @Model.FullName</h2>
+        <h2><i class="bi bi-easel-fill"></i> Welcome, @Model.Title @Model.FullName</h2>
         <div class="text-muted">
             @if (!string.IsNullOrEmpty(Model.DepartmentName))
             {
-                <span>Khoa: <strong>@Model.DepartmentName</strong></span>
+                <span>Department: <strong>@Model.DepartmentName</strong></span>
             }
         </div>
     </div>
     <div class="text-muted text-end">
         @if (!string.IsNullOrEmpty(Model.ActiveSemesterName))
         {
-            <span>Học kỳ hiện tại: <strong>@Model.ActiveSemesterName</strong></span>
+            <span>Current semester: <strong>@Model.ActiveSemesterName</strong></span>
         }
         else
         {
-            <span>Chưa có học kỳ đang diễn ra</span>
+            <span>No active semester</span>
         }
     </div>
 </div>
 
-<!-- Thẻ thống kê -->
+<!-- Stat Cards -->
 <div class="row mb-4">
     <div class="col-md-4 mb-3">
         <div class="card bg-primary text-white h-100">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-uppercase mb-1">Môn phụ trách</h6>
+                        <h6 class="text-uppercase mb-1">Assigned Courses</h6>
                         <h2 class="mb-0 display-5 fw-bold">@Model.CourseCount</h2>
                     </div>
                     <i class="fas fa-book-open fa-3x opacity-50" aria-hidden="true"></i>
@@ -46,7 +46,7 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-uppercase mb-1">Lượt sinh viên đang học</h6>
+                        <h6 class="text-uppercase mb-1">Enrolled Students</h6>
                         <h2 class="mb-0 display-5 fw-bold">@Model.TotalStudents</h2>
                     </div>
                     <i class="fas fa-user-graduate fa-3x opacity-50" aria-hidden="true"></i>
@@ -59,7 +59,7 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-uppercase mb-1">Chưa nhập điểm</h6>
+                        <h6 class="text-uppercase mb-1">Ungraded</h6>
                         <h2 class="mb-0 display-5 fw-bold">@Model.TotalUngraded</h2>
                     </div>
                     <i class="fas fa-pen-to-square fa-3x opacity-50" aria-hidden="true"></i>
@@ -69,29 +69,29 @@
     </div>
 </div>
 
-<!-- Lớp đang dạy -->
+<!-- Assigned Classes -->
 <div class="card mb-4">
     <div class="card-header bg-white pb-0 border-0 d-flex justify-content-between align-items-center">
-        <h5 class="card-title mb-0">Các lớp đang dạy</h5>
-        <a href="/Faculty" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square"></i> Xem lớp và nhập điểm</a>
+        <h5 class="card-title mb-0">Assigned Classes</h5>
+        <a href="/Faculty" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square"></i> View Classes &amp; Enter Grades</a>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover mb-0 align-middle">
-                <caption class="visually-hidden">Danh sách các lớp đang dạy trong học kỳ hiện tại</caption>
+                <caption class="visually-hidden">List of classes taught in the current semester</caption>
                 <thead class="table-light">
                     <tr>
-                        <th scope="col">Mã môn</th>
-                        <th scope="col">Tên môn học</th>
-                        <th scope="col" class="text-center">Tín chỉ</th>
-                        <th scope="col" class="text-center">Sinh viên</th>
-                        <th scope="col" class="text-center">Chưa nhập điểm</th>
+                        <th scope="col">Course Code</th>
+                        <th scope="col">Course Title</th>
+                        <th scope="col" class="text-center">Credits</th>
+                        <th scope="col" class="text-center">Students</th>
+                        <th scope="col" class="text-center">Ungraded</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!Model.Classes.Any())
                     {
-                        <tr><td colspan="5" class="text-center text-muted py-4">Bạn chưa được phân công môn học nào.</td></tr>
+                        <tr><td colspan="5" class="text-center text-muted py-4">You have not been assigned any courses yet.</td></tr>
                     }
                     @foreach (var c in Model.Classes)
                     {
@@ -107,7 +107,7 @@
                                 }
                                 else
                                 {
-                                    <span class="badge bg-success">Đã đủ</span>
+                                    <span class="badge bg-success">Completed</span>
                                 }
                             </td>
                         </tr>

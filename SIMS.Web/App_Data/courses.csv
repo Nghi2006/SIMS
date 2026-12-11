@@ -1,0 +1,10 @@
+﻿Code,Title,Description,Credits,DepartmentId,AssignedFacultyId,PrerequisiteCourseId,Id,CreatedAt,UpdatedAt,IsDeleted
+PRN211,Basic Cross-Platform App with .NET,Sample description,3,bb968d20-43d2-4e5a-97ec-832624e23042,1461fa4d-ae7d-4b4b-950d-764ffec3b3a2,,85744da5-3234-4686-ac8c-3162635583af,2026-12-10T22:03:50.1765323Z,,False
+PRJ301,Java Web Application,Sample description,3,bb968d20-43d2-4e5a-97ec-832624e23042,1461fa4d-ae7d-4b4b-950d-764ffec3b3a2,,49195a18-84f4-48a9-9214-6c8d7ecfe150,2026-12-10T22:03:50.1776179Z,,False
+DBI202,Database Systems,Sample description,3,bb968d20-43d2-4e5a-97ec-832624e23042,367795ac-cf11-4dfb-a0c4-e25a88c447c0,,9b217690-0b15-4cbb-94e4-ab63a5c2f48f,2026-12-10T22:03:50.1776320Z,,False
+SWT301,Software Testing,Sample description,3,bb968d20-43d2-4e5a-97ec-832624e23042,367795ac-cf11-4dfb-a0c4-e25a88c447c0,,f9b0768b-1d69-44af-aa7a-883147527ed4,2026-12-10T22:03:50.1776416Z,,False
+MGT101,Introduction to Management,Sample description,3,a7733fe0-f3dc-4fe4-8717-dd72f2b500fd,b820d6ef-7f78-42a8-ad91-aa91f2cfe28d,,4162bcda-4b45-467e-a711-62d400113d8d,2026-12-10T22:03:50.1776427Z,,False
+MKT201,Marketing Principles,Sample description,3,a7733fe0-f3dc-4fe4-8717-dd72f2b500fd,b820d6ef-7f78-42a8-ad91-aa91f2cfe28d,,7b728687-743c-4bef-bb09-adabbe71e6bf,2026-12-10T22:03:50.1776446Z,,False
+ACC101,Principles of Accounting,Sample description,3,a7733fe0-f3dc-4fe4-8717-dd72f2b500fd,85f84940-d295-4bae-87ea-f8a47d035643,,4eb33151-ee29-4111-bc7d-2fe3945ea0dc,2026-12-10T22:03:50.1776456Z,,False
+DSG101,Color Theory,Sample description,3,5a825ffc-4fcc-4fdd-9062-25e965286748,0e728580-8019-470b-98a6-fc7ce43c7fe9,,ca544f35-4e8e-4ee6-98b5-75640e7f8dcf,2026-12-10T22:03:50.1776475Z,,False
+DSG201,Digital Illustration,Sample description,3,5a825ffc-4fcc-4fdd-9062-25e965286748,2853374a-398f-467a-84cb-275e8ab803e3,,5422e25a-9126-492a-b21c-742ac940feee,2026-12-10T22:03:50.1776486Z,,False

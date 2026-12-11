@@ -11,7 +11,7 @@ public class CourseService : ICourseService
 {
     private readonly IUnitOfWork _unitOfWork;
 
-    // Dữ liệu liên quan cần lấy kèm để hiển thị tên khoa và tên giảng viên
+    // Related data to eager-load for displaying department name and faculty name
     private static readonly string[] CourseIncludes = { "Department", "AssignedFaculty.User" };
 
     public CourseService(IUnitOfWork unitOfWork)
@@ -19,7 +19,7 @@ public class CourseService : ICourseService
         _unitOfWork = unitOfWork;
     }
 
-    // ===== Chuyển Course -> CourseDto (dùng chung cho mọi danh sách) =====
+    // ===== Map Course -> CourseDto (shared across all list queries) =====
     private static string GetFacultyName(Faculty? faculty)
     {
         if (faculty?.User == null) return "Unassigned";
@@ -43,7 +43,7 @@ public class CourseService : ICourseService
         return courses.OrderBy(c => c.Code).Select(ToDto).ToList();
     }
 
-    // ===== Mới: danh sách có bộ lọc và phân trang =====
+    // ===== Filtered and paginated list =====
     public async Task<PagedResult<CourseDto>> GetCoursesAsync(CourseFilter filter)
     {
         var search = filter.Search?.Trim();
@@ -80,7 +80,7 @@ public class CourseService : ICourseService
     {
         var code = dto.Code.Trim();
 
-        // Không cho trùng mã môn
+        // Prevent duplicate course codes
         var duplicates = await _unitOfWork.Repository<Course>().CountAsync(c => c.Code == code);
         if (duplicates > 0) return false;
 
@@ -118,7 +118,7 @@ public class CourseService : ICourseService
         return result > 0;
     }
 
-    // Mới: kiểm tra môn đã có sinh viên đăng ký chưa
+    // Check whether the course already has enrolled students
     public async Task<bool> HasEnrollmentsAsync(Guid courseId)
     {
         var count = await _unitOfWork.Repository<Enrollment>().CountAsync(e => e.CourseId == courseId);
@@ -130,10 +130,10 @@ public class CourseService : ICourseService
         var course = await _unitOfWork.Repository<Course>().GetByIdAsync(id);
         if (course == null) return false;
 
-        // Không xóa môn đã có sinh viên đăng ký (bảo toàn kết quả học tập)
+        // Do not delete courses with enrolled students (preserves academic records)
         if (await HasEnrollmentsAsync(id)) return false;
 
-        // Xóa mềm: đánh dấu IsDeleted thay vì xóa hẳn khỏi database
+        // Soft delete: mark IsDeleted instead of permanently removing from storage
         course.IsDeleted = true;
         course.UpdatedAt = DateTime.UtcNow;
 
@@ -147,9 +147,71 @@ public class CourseService : ICourseService
         return await _unitOfWork.Repository<Department>().GetAllAsync();
     }
 
-    // Lấy kèm User để giao diện hiển thị được tên giảng viên trong danh sách chọn
+    // Include User so the UI can display lecturer full names in dropdown lists
     public async Task<IEnumerable<Faculty>> GetFacultiesAsync()
     {
         return await _unitOfWork.Repository<Faculty>().FindAsync(f => true, "User", "Department");
+    }
+
+    // ===== Assign a student to a course (Administrator action) =====
+    public async Task<(bool Succeeded, string ErrorMessage)> AssignStudentToCourseAsync(Guid studentId, Guid courseId)
+    {
+        var studentRepo = _unitOfWork.Repository<Student>();
+        var courseRepo = _unitOfWork.Repository<Course>();
+        var semesterRepo = _unitOfWork.Repository<Semester>();
+        var enrollmentRepo = _unitOfWork.Repository<Enrollment>();
+
+        var student = await studentRepo.GetByIdAsync(studentId);
+        if (student == null || student.IsDeleted)
+            return (false, "Selected student does not exist.");
+
+        var course = await courseRepo.GetByIdAsync(courseId);
+        if (course == null || course.IsDeleted)
+            return (false, "Selected course does not exist.");
+
+        // 1. Validate academic program (Department matching)
+        if (student.DepartmentId != course.DepartmentId)
+            return (false, "Academic program mismatch: Student belongs to a different department than this course.");
+
+        // 2. Retrieve the active semester
+        var semesters = await semesterRepo.GetAllAsync();
+        var currentSemester = semesters.FirstOrDefault(s => s.IsActive) ?? semesters.FirstOrDefault();
+        if (currentSemester == null)
+            return (false, "No active semester configured in the system.");
+
+        var allEnrollments = (await enrollmentRepo.GetAllAsync()).ToList();
+
+        // 3. Prevent duplicate enrollment in the active semester
+        bool alreadyEnrolled = allEnrollments.Any(e =>
+            e.StudentId == studentId &&
+            e.CourseId == courseId &&
+            e.SemesterId == currentSemester.Id &&
+            !e.IsDeleted);
+        if (alreadyEnrolled)
+            return (false, "Student is already assigned to this course in the current semester.");
+
+        // 4. Validate prerequisite course completion (minimum grade 5.0)
+        if (course.PrerequisiteCourseId.HasValue)
+        {
+            bool passedPrereq = allEnrollments.Any(e =>
+                e.StudentId == studentId &&
+                e.CourseId == course.PrerequisiteCourseId.Value &&
+                e.Grade.HasValue && e.Grade.Value >= 5.0);
+            if (!passedPrereq)
+                return (false, "Student has not passed the required prerequisite course (minimum grade 5.0).");
+        }
+
+        // 5. Create and persist the new enrollment record to enrollments.csv
+        var enrollment = new Enrollment
+        {
+            StudentId = studentId,
+            CourseId = courseId,
+            SemesterId = currentSemester.Id
+        };
+
+        await enrollmentRepo.AddAsync(enrollment);
+        await _unitOfWork.CompleteAsync();
+
+        return (true, string.Empty);
     }
 }

@@ -1,6 +1,6 @@
 ﻿namespace SIMS.Application.DTOs;
 
-// ===== Dùng chung =====
+// ===== Shared =====
 public class DashboardDepartmentStatDto
 {
     public string Code { get; set; } = string.Empty;
@@ -34,7 +34,7 @@ public class AdminDashboardDto
     public List<DashboardRecentEnrollmentDto> RecentEnrollments { get; set; } = new();
 }
 
-// ===== Faculty (giảng viên) =====
+// ===== Faculty =====
 public class DashboardTeachingClassDto
 {
     public Guid CourseId { get; set; }

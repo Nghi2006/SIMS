@@ -6,7 +6,7 @@ namespace SIMS.Application.Interfaces;
 
 public interface ICourseService
 {
-    // ===== Hi?n có (gi? nguyên ch? ký) =====
+    // ===== Existing (keep signatures unchanged) =====
     Task<IEnumerable<CourseDto>> GetAllCoursesAsync();
     Task<Course?> GetCourseByIdAsync(Guid id);
     Task<bool> CreateCourseAsync(CreateCourseDto dto);
@@ -15,7 +15,8 @@ public interface ICourseService
     Task<IEnumerable<Department>> GetDepartmentsAsync();
     Task<IEnumerable<Faculty>> GetFacultiesAsync();
 
-    // ===== M?i =====
+    // ===== New =====
     Task<PagedResult<CourseDto>> GetCoursesAsync(CourseFilter filter);
     Task<bool> HasEnrollmentsAsync(Guid courseId);
+    Task<(bool Succeeded, string ErrorMessage)> AssignStudentToCourseAsync(Guid studentId, Guid courseId);
 }

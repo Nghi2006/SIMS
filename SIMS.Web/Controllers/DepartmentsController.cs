@@ -56,11 +56,11 @@ public class DepartmentsController : Controller
         var (success, error) = await _departmentService.CreateAsync(model);
         if (success)
         {
-            TempData["SuccessMessage"] = "Đã thêm khoa thành công!";
+            TempData["SuccessMessage"] = "Department added successfully!";
             return RedirectToAction(nameof(Index));
         }
 
-        ModelState.AddModelError(nameof(model.Code), error ?? "Không thể lưu khoa.");
+        ModelState.AddModelError(nameof(model.Code), error ?? "Unable to save department.");
         return View(model);
     }
 
@@ -81,11 +81,11 @@ public class DepartmentsController : Controller
         var (success, error) = await _departmentService.UpdateAsync(model);
         if (success)
         {
-            TempData["SuccessMessage"] = "Đã cập nhật khoa thành công!";
+            TempData["SuccessMessage"] = "Department updated successfully!";
             return RedirectToAction(nameof(Index));
         }
 
-        ModelState.AddModelError(nameof(model.Code), error ?? "Không thể cập nhật khoa.");
+        ModelState.AddModelError(nameof(model.Code), error ?? "Unable to update department.");
         return View(model);
     }
 
@@ -96,9 +96,9 @@ public class DepartmentsController : Controller
         var (success, error) = await _departmentService.DeleteAsync(id);
 
         if (success)
-            TempData["SuccessMessage"] = "Đã xóa khoa thành công!";
+            TempData["SuccessMessage"] = "Department deleted successfully!";
         else
-            TempData["ErrorMessage"] = error ?? "Không thể xóa khoa này.";
+            TempData["ErrorMessage"] = error ?? "Unable to delete this department.";
 
         return RedirectToAction(nameof(Index));
     }

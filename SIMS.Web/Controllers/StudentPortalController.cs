@@ -27,11 +27,11 @@ public class StudentPortalController : Controller
 
     private string AvatarFolder => Path.Combine(_environment.WebRootPath, "uploads", "avatars");
 
-    // ===== Hồ sơ cá nhân =====
+    // ===== Personal Profile =====
     public async Task<IActionResult> Profile()
     {
         var profile = await _studentPortalService.GetProfileAsync(GetUserId());
-        if (profile == null) return NotFound("Không tìm thấy hồ sơ sinh viên.");
+        if (profile == null) return NotFound("Student profile not found.");
         return View(profile);
     }
 
@@ -42,31 +42,31 @@ public class StudentPortalController : Controller
     {
         if (avatar == null || avatar.Length == 0)
         {
-            TempData["ErrorMessage"] = "Vui lòng chọn một ảnh.";
+            TempData["ErrorMessage"] = "Please select an image.";
             return RedirectToAction(nameof(Profile));
         }
 
         if (avatar.Length > AvatarMaxBytes)
         {
-            TempData["ErrorMessage"] = "Ảnh không được vượt quá 2 MB.";
+            TempData["ErrorMessage"] = "Image size must not exceed 2 MB.";
             return RedirectToAction(nameof(Profile));
         }
 
         var extension = Path.GetExtension(avatar.FileName).ToLowerInvariant();
         if (!AllowedExtensions.Contains(extension))
         {
-            TempData["ErrorMessage"] = "Chỉ chấp nhận ảnh định dạng JPG, PNG hoặc WEBP.";
+            TempData["ErrorMessage"] = "Only JPG, PNG, or WEBP images are accepted.";
             return RedirectToAction(nameof(Profile));
         }
 
-        // Kiểm tra nội dung thật của tệp, không chỉ dựa vào đuôi tệp
+        // Verify actual file content signature, not just the file extension
         if (!await HasValidSignatureAsync(avatar, extension))
         {
-            TempData["ErrorMessage"] = "Tệp tải lên không phải là ảnh hợp lệ.";
+            TempData["ErrorMessage"] = "The uploaded file is not a valid image.";
             return RedirectToAction(nameof(Profile));
         }
 
-        // Tên tệp do hệ thống tự đặt, không dùng tên người dùng gửi lên
+        // System-generated file name; never trust the client-supplied file name
         Directory.CreateDirectory(AvatarFolder);
         var fileName = $"{Guid.NewGuid():N}{extension}";
         var physicalPath = Path.Combine(AvatarFolder, fileName);
@@ -80,12 +80,12 @@ public class StudentPortalController : Controller
         if (!success)
         {
             DeleteAvatarFile(AvatarUrlPrefix + fileName);
-            TempData["ErrorMessage"] = "Không thể cập nhật ảnh đại diện. Vui lòng thử lại.";
+            TempData["ErrorMessage"] = "Unable to update avatar. Please try again.";
             return RedirectToAction(nameof(Profile));
         }
 
         DeleteAvatarFile(previousPath);
-        TempData["SuccessMessage"] = "Đã cập nhật ảnh đại diện!";
+        TempData["SuccessMessage"] = "Avatar updated successfully!";
         return RedirectToAction(nameof(Profile));
     }
 
@@ -97,25 +97,25 @@ public class StudentPortalController : Controller
         if (success)
         {
             DeleteAvatarFile(previousPath);
-            TempData["SuccessMessage"] = "Đã xóa ảnh đại diện.";
+            TempData["SuccessMessage"] = "Avatar removed.";
         }
         else
         {
-            TempData["ErrorMessage"] = "Không thể xóa ảnh đại diện.";
+            TempData["ErrorMessage"] = "Unable to remove avatar.";
         }
 
         return RedirectToAction(nameof(Profile));
     }
 
-    // ===== Đăng ký môn học =====
+    // ===== Course Registration =====
     public async Task<IActionResult> Registration([FromQuery] RegistrationFilter filter)
     {
         filter.Page = Math.Max(filter.Page, 1);
 
         var model = await _studentPortalService.GetRegistrationAsync(GetUserId(), filter);
-        if (model == null) return NotFound("Không tìm thấy hồ sơ sinh viên.");
+        if (model == null) return NotFound("Student profile not found.");
 
-        // Nếu số trang vượt quá trang cuối thì lùi về trang cuối
+        // If page exceeds the last page, fall back to the last page
         if (model.Courses.TotalPages > 0 && filter.Page > model.Courses.TotalPages)
         {
             filter.Page = model.Courses.TotalPages;
@@ -132,9 +132,9 @@ public class StudentPortalController : Controller
         var (success, error) = await _studentPortalService.EnrollAsync(GetUserId(), courseId);
 
         if (success)
-            TempData["SuccessMessage"] = "Đăng ký học phần thành công!";
+            TempData["SuccessMessage"] = "Course registered successfully!";
         else
-            TempData["ErrorMessage"] = error ?? "Đăng ký thất bại.";
+            TempData["ErrorMessage"] = error ?? "Course registration failed.";
 
         return RedirectToAction(nameof(Registration), new { search, status, page });
     }
@@ -146,24 +146,24 @@ public class StudentPortalController : Controller
         var (success, error) = await _studentPortalService.DropAsync(GetUserId(), courseId);
 
         if (success)
-            TempData["SuccessMessage"] = "Hủy đăng ký học phần thành công!";
+            TempData["SuccessMessage"] = "Course dropped successfully!";
         else
-            TempData["ErrorMessage"] = error ?? "Hủy đăng ký thất bại.";
+            TempData["ErrorMessage"] = error ?? "Failed to drop course.";
 
         return RedirectToAction(nameof(Registration), new { search, status, page });
     }
 
-    // ===== Bảng điểm =====
+    // ===== Transcript =====
     public async Task<IActionResult> MyGrades(Guid? semesterId)
     {
         var model = await _studentPortalService.GetMyGradesAsync(GetUserId(), semesterId);
-        if (model == null) return NotFound("Không tìm thấy hồ sơ sinh viên.");
+        if (model == null) return NotFound("Student profile not found.");
 
         ViewBag.Semesters = new SelectList(await _studentPortalService.GetSemestersAsync(), "Id", "Name", semesterId);
         return View(model);
     }
 
-    // ===== Hàm hỗ trợ =====
+    // ===== Helper Methods =====
     private static async Task<bool> HasValidSignatureAsync(IFormFile file, string extension)
     {
         var header = new byte[12];
@@ -187,7 +187,7 @@ public class StudentPortalController : Controller
         };
     }
 
-    // Chỉ xóa tệp nằm trong thư mục ảnh đại diện (chống đường dẫn lạ)
+    // Only delete files inside the avatar folder (path traversal protection)
     private void DeleteAvatarFile(string? urlPath)
     {
         if (string.IsNullOrEmpty(urlPath) || !urlPath.StartsWith(AvatarUrlPrefix, StringComparison.Ordinal)) return;

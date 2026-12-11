@@ -4,8 +4,8 @@ namespace SIMS.Application.DTOs;
 
 public class LecturerFilter
 {
-    public string? Search { get; set; }        // tìm theo mã, họ tên hoặc email
-    public Guid? DepartmentId { get; set; }    // lọc theo khoa
+    public string? Search { get; set; }        // Search by faculty code, full name, or email
+    public Guid? DepartmentId { get; set; }    // Filter by department
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 10;
 }
@@ -23,53 +23,53 @@ public class LecturerDto
 
 public class CreateLecturerDto
 {
-    [Required(ErrorMessage = "Vui lòng nhập email")]
-    [EmailAddress(ErrorMessage = "Email không hợp lệ")]
-    [Display(Name = "Email đăng nhập")]
+    [Required(ErrorMessage = "Please enter the email address")]
+    [EmailAddress(ErrorMessage = "Invalid email address")]
+    [Display(Name = "Login Email")]
     public string Email { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng nhập tên")]
-    [StringLength(50, ErrorMessage = "Tên tối đa 50 ký tự")]
-    [Display(Name = "Tên (First name)")]
+    [Required(ErrorMessage = "Please enter the first name")]
+    [StringLength(50, ErrorMessage = "First name cannot exceed 50 characters")]
+    [Display(Name = "First Name")]
     public string FirstName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng nhập họ")]
-    [StringLength(50, ErrorMessage = "Họ tối đa 50 ký tự")]
-    [Display(Name = "Họ (Last name)")]
+    [Required(ErrorMessage = "Please enter the last name")]
+    [StringLength(50, ErrorMessage = "Last name cannot exceed 50 characters")]
+    [Display(Name = "Last Name")]
     public string LastName { get; set; } = string.Empty;
 
-    [Phone(ErrorMessage = "Số điện thoại không hợp lệ")]
-    [Display(Name = "Số điện thoại")]
+    [Phone(ErrorMessage = "Invalid phone number")]
+    [Display(Name = "Phone Number")]
     public string? PhoneNumber { get; set; }
 
-    [Required(ErrorMessage = "Vui lòng nhập mã giảng viên")]
-    [StringLength(20, ErrorMessage = "Mã giảng viên tối đa 20 ký tự")]
-    [Display(Name = "Mã giảng viên")]
+    [Required(ErrorMessage = "Please enter the faculty ID")]
+    [StringLength(20, ErrorMessage = "Faculty ID cannot exceed 20 characters")]
+    [Display(Name = "Faculty ID")]
     public string FacultyCode { get; set; } = string.Empty;
 
-    [StringLength(50, ErrorMessage = "Học hàm / học vị tối đa 50 ký tự")]
-    [Display(Name = "Học hàm / học vị")]
+    [StringLength(50, ErrorMessage = "Academic rank/title cannot exceed 50 characters")]
+    [Display(Name = "Academic Rank / Title")]
     public string? Title { get; set; }
 
-    [Required(ErrorMessage = "Vui lòng nhập ngày vào làm")]
+    [Required(ErrorMessage = "Please enter the hire date")]
     [DataType(DataType.Date)]
     [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
-    [Display(Name = "Ngày vào làm")]
+    [Display(Name = "Hire Date")]
     public DateTime HireDate { get; set; } = DateTime.Today;
 
-    [Required(ErrorMessage = "Vui lòng chọn khoa")]
-    [Display(Name = "Khoa")]
+    [Required(ErrorMessage = "Please select a department")]
+    [Display(Name = "Department")]
     public Guid? DepartmentId { get; set; }
 
-    [Required(ErrorMessage = "Vui lòng nhập mật khẩu")]
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "Mật khẩu phải từ 6 ký tự")]
+    [Required(ErrorMessage = "Please enter a password")]
+    [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters")]
     [DataType(DataType.Password)]
-    [Display(Name = "Mật khẩu ban đầu")]
+    [Display(Name = "Initial Password")]
     public string Password { get; set; } = string.Empty;
 
     [DataType(DataType.Password)]
-    [Compare(nameof(Password), ErrorMessage = "Mật khẩu xác nhận không khớp")]
-    [Display(Name = "Xác nhận mật khẩu")]
+    [Compare(nameof(Password), ErrorMessage = "Confirmation password does not match")]
+    [Display(Name = "Confirm Password")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }
 
@@ -77,40 +77,40 @@ public class UpdateLecturerDto
 {
     public Guid Id { get; set; }
 
-    // Chỉ để hiển thị, không cho sửa (email là tên đăng nhập)
+    // Display-only; cannot be edited (email serves as the login username)
     public string Email { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng nhập tên")]
-    [StringLength(50, ErrorMessage = "Tên tối đa 50 ký tự")]
-    [Display(Name = "Tên (First name)")]
+    [Required(ErrorMessage = "Please enter the first name")]
+    [StringLength(50, ErrorMessage = "First name cannot exceed 50 characters")]
+    [Display(Name = "First Name")]
     public string FirstName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng nhập họ")]
-    [StringLength(50, ErrorMessage = "Họ tối đa 50 ký tự")]
-    [Display(Name = "Họ (Last name)")]
+    [Required(ErrorMessage = "Please enter the last name")]
+    [StringLength(50, ErrorMessage = "Last name cannot exceed 50 characters")]
+    [Display(Name = "Last Name")]
     public string LastName { get; set; } = string.Empty;
 
-    [Phone(ErrorMessage = "Số điện thoại không hợp lệ")]
-    [Display(Name = "Số điện thoại")]
+    [Phone(ErrorMessage = "Invalid phone number")]
+    [Display(Name = "Phone Number")]
     public string? PhoneNumber { get; set; }
 
-    [Required(ErrorMessage = "Vui lòng nhập mã giảng viên")]
-    [StringLength(20, ErrorMessage = "Mã giảng viên tối đa 20 ký tự")]
-    [Display(Name = "Mã giảng viên")]
+    [Required(ErrorMessage = "Please enter the faculty ID")]
+    [StringLength(20, ErrorMessage = "Faculty ID cannot exceed 20 characters")]
+    [Display(Name = "Faculty ID")]
     public string FacultyCode { get; set; } = string.Empty;
 
-    [StringLength(50, ErrorMessage = "Học hàm / học vị tối đa 50 ký tự")]
-    [Display(Name = "Học hàm / học vị")]
+    [StringLength(50, ErrorMessage = "Academic rank/title cannot exceed 50 characters")]
+    [Display(Name = "Academic Rank / Title")]
     public string? Title { get; set; }
 
-    [Required(ErrorMessage = "Vui lòng nhập ngày vào làm")]
+    [Required(ErrorMessage = "Please enter the hire date")]
     [DataType(DataType.Date)]
     [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
-    [Display(Name = "Ngày vào làm")]
+    [Display(Name = "Hire Date")]
     public DateTime HireDate { get; set; }
 
-    [Required(ErrorMessage = "Vui lòng chọn khoa")]
-    [Display(Name = "Khoa")]
+    [Required(ErrorMessage = "Please select a department")]
+    [Display(Name = "Department")]
     public Guid? DepartmentId { get; set; }
 }
 
