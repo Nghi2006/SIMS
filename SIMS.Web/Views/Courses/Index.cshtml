@@ -1,7 +1,7 @@
 @model SIMS.Web.Models.CourseListViewModel
 
 @{
-    ViewData["Title"] = "Quản lý Khóa học";
+    ViewData["Title"] = "Course Management";
     var result = Model.Result;
     var from = result.TotalCount == 0 ? 0 : (result.Page - 1) * result.PageSize + 1;
     var to = Math.Min(result.Page * result.PageSize, result.TotalCount);
@@ -13,82 +13,87 @@
 <div class="container-fluid px-4">
     <div class="d-flex justify-content-between align-items-center mt-4 mb-4">
         <h1 class="text-primary"><i class="bi bi-book-fill"></i> @ViewData["Title"]</h1>
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Thêm Khóa học mới
-        </a>
+        <div>
+            <a asp-action="AssignStudent" class="btn btn-outline-primary me-2">
+                <i class="bi bi-person-plus-fill"></i> Assign Student to Course
+            </a>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Add New Course
+            </a>
+        </div>
     </div>
 
     @if (TempData["SuccessMessage"] != null)
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <i class="bi bi-check-circle-fill"></i> @TempData["SuccessMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     }
     @if (TempData["ErrorMessage"] != null)
     {
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             <i class="bi bi-exclamation-triangle-fill"></i> @TempData["ErrorMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     }
 
-    <!-- Bộ lọc -->
+    <!-- Filter -->
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-body">
             <form method="get" asp-action="Index" class="row g-3 align-items-end" role="search">
                 <div class="col-md-4">
-                    <label for="Search" class="form-label fw-bold">Từ khóa</label>
+                    <label for="Search" class="form-label fw-bold">Keyword</label>
                     <input id="Search" name="Search" value="@Model.Filter.Search" class="form-control"
-                           placeholder="Mã hoặc tên môn học" />
+                           placeholder="Course code or title" />
                 </div>
                 <div class="col-md-3">
-                    <label for="DepartmentId" class="form-label fw-bold">Khoa</label>
+                    <label for="DepartmentId" class="form-label fw-bold">Department</label>
                     <select id="DepartmentId" name="DepartmentId" class="form-select" asp-items="Model.Departments">
-                        <option value="">Tất cả khoa</option>
+                        <option value="">All departments</option>
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label for="FacultyId" class="form-label fw-bold">Giảng viên</label>
+                    <label for="FacultyId" class="form-label fw-bold">Faculty</label>
                     <select id="FacultyId" name="FacultyId" class="form-select" asp-items="Model.Faculties">
-                        <option value="">Tất cả giảng viên</option>
+                        <option value="">All faculty</option>
                     </select>
                 </div>
                 <div class="col-md-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Lọc</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Filter</button>
                     @if (hasFilter)
                     {
-                        <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Clear Filter</a>
                     }
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Danh sách -->
+    <!-- List -->
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-header bg-white pt-4 pb-0">
-            <h5 class="mb-0">Danh sách các môn học (Courses)</h5>
+            <h5 class="mb-0">Course List</h5>
         </div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
-                    <caption class="visually-hidden">Danh sách môn học</caption>
+                    <caption class="visually-hidden">Course list</caption>
                     <thead class="table-light">
                         <tr>
-                            <th scope="col">Mã môn</th>
-                            <th scope="col">Tên môn học</th>
-                            <th scope="col">Tín chỉ</th>
-                            <th scope="col">Khoa (Department)</th>
-                            <th scope="col">Giảng viên phụ trách</th>
-                            <th scope="col" class="text-end">Hành động</th>
+                            <th scope="col">Course Code</th>
+                            <th scope="col">Course Title</th>
+                            <th scope="col">Credits</th>
+                            <th scope="col">Department</th>
+                            <th scope="col">Assigned Faculty</th>
+                            <th scope="col" class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (!result.Items.Any())
                         {
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-4">Không tìm thấy môn học nào.</td>
+                                <td colspan="6" class="text-center text-muted py-4">No courses found.</td>
                             </tr>
                         }
                         @foreach (var item in result.Items)
@@ -101,7 +106,7 @@
                                 <td>
                                     @if (item.AssignedFacultyName == "Unassigned")
                                     {
-                                        <span class="badge bg-warning text-dark">Chưa phân công</span>
+                                        <span class="badge bg-warning text-dark">Unassigned</span>
                                     }
                                     else
                                     {
@@ -110,13 +115,13 @@
                                 </td>
                                 <td class="text-end">
                                     <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary me-1"
-                                       aria-label="Sửa môn học @item.Code">
+                                       aria-label="Edit course @item.Code">
                                         <i class="bi bi-pencil"></i>
                                     </a>
                                     <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
-                                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa môn học @item.Code?');">
+                                          onsubmit="return confirm('Are you sure you want to delete course @item.Code?');">
                                         <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                aria-label="Xóa môn học @item.Code">
+                                                aria-label="Delete course @item.Code">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </form>
@@ -129,7 +134,7 @@
 
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mt-3">
                 <div class="text-muted small">
-                    Hiển thị @from - @to trên tổng số @result.TotalCount môn học
+                    Showing @from - @to of @result.TotalCount courses
                 </div>
                 <partial name="_Pagination" model="new SIMS.Web.Models.PaginationModel {
                     Page = result.Page,

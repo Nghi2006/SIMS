@@ -1,79 +1,96 @@
-@model SIMS.Application.DTOs.MyProfileDto
+@model SIMS.Application.DTOs.StudentProfileDto
 
 @{
-    ViewData["Title"] = "Hồ sơ cá nhân";
+    ViewData["Title"] = "My Profile";
+    var initial = string.IsNullOrWhiteSpace(Model.FullName) ? "?" : Model.FullName.Trim().Substring(0, 1).ToUpper();
 }
 
 <div class="container-fluid px-4">
     <h1 class="mt-4 text-primary"><i class="bi bi-person-badge"></i> @ViewData["Title"]</h1>
     <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
-        <li class="breadcrumb-item active">Hồ sơ cá nhân</li>
+        <li class="breadcrumb-item"><a href="/">Overview</a></li>
+        <li class="breadcrumb-item active">My Profile</li>
     </ol>
 
+@if (TempData["SuccessMessage"] != null)
+{
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+}
+
     <div class="row">
+        <!-- Avatar -->
         <div class="col-xl-4">
             <div class="card mb-4 shadow-sm border-0">
                 <div class="card-body text-center">
-                    <img src="https://ui-avatars.com/api/?name=@Model.FullName&background=random&size=128" alt="avatar" class="rounded-circle img-fluid mb-3" style="width: 150px;">
-                    <h5 class="my-3">@Model.FullName</h5>
-                    <p class="text-muted mb-1"><i class="bi bi-mortarboard-fill text-primary"></i> Sinh viên Đại học</p>
-                    <p class="text-muted mb-4"><span class="badge bg-primary px-3 py-2">Mã SV: @Model.StudentId</span></p>
+                    @if (!string.IsNullOrEmpty(Model.AvatarPath))
+                    {
+                        <img src="@Model.AvatarPath" alt="Avatar of @Model.FullName"
+                             class="rounded-circle border mb-3" style="width: 150px; height: 150px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3"
+                             style="width: 150px; height: 150px; font-size: 4rem;" role="img" aria-label="No avatar">
+                            @initial
+                        </div>
+                    }
+
+                    <h5 class="my-2">@Model.FullName</h5>
+                    <p class="text-muted mb-1"><i class="bi bi-mortarboard-fill text-primary"></i> Student</p>
+                    <p class="text-muted mb-3"><span class="badge bg-primary px-3 py-2">Student ID: @Model.StudentCode</span></p>
+
+                    <form asp-action="UploadAvatar" method="post" enctype="multipart/form-data" class="text-start">
+                        <label for="avatar" class="form-label fw-bold">Change Avatar</label>
+                        <input id="avatar" name="avatar" type="file" class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                               aria-describedby="avatarHelp" required />
+                        <div id="avatarHelp" class="form-text">JPG, PNG, or WEBP format, max 2 MB.</div>
+                        <button type="submit" class="btn btn-primary w-100 mt-3">
+                            <i class="bi bi-upload"></i> Upload Image
+                        </button>
+                    </form>
+
+                    @if (!string.IsNullOrEmpty(Model.AvatarPath))
+                    {
+                        <form asp-action="RemoveAvatar" method="post" class="mt-2"
+                              onsubmit="return confirm('Are you sure you want to remove your avatar?');">
+                            <button type="submit" class="btn btn-outline-danger w-100">
+                                <i class="bi bi-trash"></i> Remove Avatar
+                            </button>
+                        </form>
+                    }
                 </div>
             </div>
         </div>
+
+        <!-- Detailed Information -->
         <div class="col-xl-8">
             <div class="card mb-4 shadow-sm border-0">
                 <div class="card-header bg-white pt-4 pb-0">
-                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Thông tin chi tiết</h5>
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Detailed Information</h5>
                 </div>
                 <div class="card-body">
-                    <div class="row mb-3">
-                        <div class="col-sm-3">
-                            <p class="mb-0 fw-bold">Họ và tên</p>
-                        </div>
-                        <div class="col-sm-9">
-                            <p class="text-muted mb-0">@Model.FullName</p>
-                        </div>
-                    </div>
-                    <hr>
-                    <div class="row mb-3">
-                        <div class="col-sm-3">
-                            <p class="mb-0 fw-bold">Email (Tài khoản)</p>
-                        </div>
-                        <div class="col-sm-9">
-                            <p class="text-muted mb-0">@Model.Email</p>
-                        </div>
-                    </div>
-                    <hr>
-                    <div class="row mb-3">
-                        <div class="col-sm-3">
-                            <p class="mb-0 fw-bold">Khoa (Department)</p>
-                        </div>
-                        <div class="col-sm-9">
-                            <p class="text-muted mb-0">@Model.DepartmentName</p>
-                        </div>
-                    </div>
-                    <hr>
-                    <div class="row mb-3">
-                        <div class="col-sm-3">
-                            <p class="mb-0 fw-bold">Ngày sinh</p>
-                        </div>
-                        <div class="col-sm-9">
-                            <p class="text-muted mb-0">@Model.DateOfBirth.ToString("dd/MM/yyyy")</p>
-                        </div>
-                    </div>
-                    <hr>
-                    <div class="row mb-3">
-                        <div class="col-sm-3">
-                            <p class="mb-0 fw-bold">Địa chỉ</p>
-                        </div>
-                        <div class="col-sm-9">
-                            <p class="text-muted mb-0">@Model.Address</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 py-2">Full Name</dt>
+                        <dd class="col-sm-8 py-2 text-muted">@Model.FullName</dd>
+
+                        <dt class="col-sm-4 py-2 border-top">Email (Account)</dt>
+                        <dd class="col-sm-8 py-2 border-top text-muted">@Model.Email</dd>
+
+                        <dt class="col-sm-4 py-2 border-top">Phone Number</dt>
+                        <dd class="col-sm-8 py-2 border-top text-muted">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
+
+                        <dt class="col-sm-4 py-2 border-top">Department</dt>
+                        <dd class="col-sm-8 py-2 border-top text-muted">@Model.DepartmentName</dd>
+
+                        <dt class="col-sm-4 py-2 border-top">Date of Birth</dt>

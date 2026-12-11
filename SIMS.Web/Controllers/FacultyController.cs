@@ -1,12 +1,13 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using SIMS.Application.DTOs;
 using SIMS.Application.Interfaces;
 using System.Security.Claims;
 
 namespace SIMS.Web.Controllers;
 
-[Authorize(Roles = "Faculty,Administrator")]
+[Authorize(Roles = "Faculty")]
 public class FacultyController : Controller
 {
     private readonly IFacultyService _facultyService;
@@ -16,43 +17,59 @@ public class FacultyController : Controller
         _facultyService = facultyService;
     }
 
-    public async Task<IActionResult> Index()
+    private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    // ===== Assigned Classes =====
+    public async Task<IActionResult> Index(Guid? semesterId, string? search)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = CurrentUserId;
         if (userId == null) return Unauthorized();
 
-        var courses = await _facultyService.GetAssignedCoursesAsync(userId);
-        return View(courses);
+        var model = await _facultyService.GetTeachingClassesAsync(userId, semesterId, search);
+
+        ViewBag.Semesters = new SelectList(await _facultyService.GetSemestersAsync(), "Id", "Name", model.SemesterId);
+        ViewBag.Search = search;
+        return View(model);
     }
 
-    public async Task<IActionResult> CourseGrades(Guid id)
+    // ===== Class Roster & Grade Entry =====
+    public async Task<IActionResult> CourseGrades(Guid id, Guid? semesterId, string? search, string? status)
     {
-        var course = await _facultyService.GetCourseByIdAsync(id);
-        if (course == null) return NotFound();
+        var userId = CurrentUserId;
+        if (userId == null) return Unauthorized();
 
-        var grades = await _facultyService.GetCourseGradesAsync(id);
-        
-        ViewBag.CourseTitle = course.Title;
-        ViewBag.CourseCode = course.Code;
-        ViewBag.CourseId = course.Id;
+        var filter = new ClassFilter { SemesterId = semesterId, Search = search, Status = status };
+        var model = await _facultyService.GetClassDetailAsync(userId, id, filter);
 
-        return View(grades);
+        // Does not exist or is not assigned to this faculty member
+        if (model == null) return NotFound();
+
+        ViewBag.Semesters = new SelectList(await _facultyService.GetSemestersAsync(), "Id", "Name", model.SemesterId);
+        ViewBag.Search = search;
+        ViewBag.Status = status;
+        return View(model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveGrades(Guid courseId, List<CourseGradeUpdateDto> updates)
+    public async Task<IActionResult> SaveGrades(Guid courseId, Guid semesterId, List<GradeInputDto> grades)
     {
-        if (ModelState.IsValid)
+        var userId = CurrentUserId;
+        if (userId == null) return Unauthorized();
+
+        if (!ModelState.IsValid)
         {
-            await _facultyService.UpdateGradesAsync(updates);
-            TempData["SuccessMessage"] = "Grades saved successfully!";
+            TempData["ErrorMessage"] = "Unable to save grades. Grades must be between 0 and 10.";
         }
         else
         {
-            TempData["ErrorMessage"] = "Failed to save grades. Please check your inputs.";
+            var (success, error) = await _facultyService.SaveGradesAsync(userId, courseId, semesterId, grades);
+            if (success)
+                TempData["SuccessMessage"] = "Grades saved successfully!";
+            else
+                TempData["ErrorMessage"] = error ?? "Unable to save grades.";
         }
 
-        return RedirectToAction(nameof(CourseGrades), new { id = courseId });
+        return RedirectToAction(nameof(CourseGrades), new { id = courseId, semesterId });
     }
 }

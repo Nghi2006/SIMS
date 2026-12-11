@@ -1,14 +1,17 @@
-using SIMS.Application.DTOs;
+﻿using SIMS.Application.DTOs;
+using SIMS.Domain.Common;
 using SIMS.Domain.Entities;
 
 namespace SIMS.Application.Interfaces;
 
 public interface IStudentService
 {
-    Task<IEnumerable<StudentDto>> GetAllStudentsAsync();
-    Task<StudentDto?> GetStudentByIdAsync(Guid id);
-    Task<bool> CreateStudentAsync(CreateStudentDto dto);
-    Task<bool> UpdateStudentAsync(UpdateStudentDto dto);
-    Task<bool> DeleteStudentAsync(Guid id);
+    Task<PagedResult<StudentDto>> GetStudentsAsync(StudentFilter filter);
+    Task<UpdateStudentDto?> GetForEditAsync(Guid id);
     Task<IEnumerable<Department>> GetDepartmentsAsync();
+
+    // Success = false kèm thông báo lỗi để controller hiển thị cho người dùng
+    Task<(bool Success, string? Error)> CreateAsync(CreateStudentDto dto);
+    Task<(bool Success, string? Error)> UpdateAsync(UpdateStudentDto dto);
+    Task<(bool Success, string? Error)> DeleteAsync(Guid id);
 }

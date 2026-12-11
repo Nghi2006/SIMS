@@ -1,44 +1,44 @@
 ﻿<a href="/" class="sidebar-link">
-    <i class="bi bi-grid-1x2-fill"></i> Tổng quan
+    <i class="bi bi-grid-1x2-fill"></i> Overview
 </a>
 
 @if (User.IsInRole("Administrator"))
 {
-    <div class="sb-sidenav-menu-heading">Quản trị viên</div>
+    <div class="sb-sidenav-menu-heading">Administrator</div>
     <a href="/Departments" class="sidebar-link">
-        <i class="bi bi-building-fill"></i> Quản lý Khoa
+        <i class="bi bi-building-fill"></i> Department Management
     </a>
-    @* Bỏ ghi chú dòng dưới khi đã làm xong trang Quản lý Giảng viên (LecturersController)
+
     <a href="/Lecturers" class="sidebar-link">
-        <i class="bi bi-person-workspace"></i> Quản lý Giảng viên
+        <i class="bi bi-person-workspace"></i> Lecturer Management
     </a>
-    *@
+
     <a href="/Students" class="sidebar-link">
-        <i class="bi bi-people-fill"></i> Quản lý Sinh viên
+        <i class="bi bi-people-fill"></i> Student Management
     </a>
     <a href="/Courses" class="sidebar-link">
-        <i class="bi bi-journal-bookmark-fill"></i> Quản lý Khóa học
+        <i class="bi bi-journal-bookmark-fill"></i> Course Management
     </a>
 }
 
 @if (User.IsInRole("Student"))
 {
-    <div class="sb-sidenav-menu-heading">Góc Học Tập</div>
+    <div class="sb-sidenav-menu-heading">Student Portal</div>
     <a href="/StudentPortal/Profile" class="sidebar-link">
-        <i class="bi bi-person-badge-fill"></i> Hồ sơ cá nhân
+        <i class="bi bi-person-badge-fill"></i> My Profile
     </a>
     <a href="/StudentPortal/Registration" class="sidebar-link">
-        <i class="bi bi-plus-square-fill"></i> Đăng ký Môn học
+        <i class="bi bi-plus-square-fill"></i> Course Registration
     </a>
     <a href="/StudentPortal/MyGrades" class="sidebar-link">
-        <i class="bi bi-bar-chart-fill"></i> Bảng điểm (CPA)
+        <i class="bi bi-bar-chart-fill"></i> Transcript (CPA)
     </a>
 }
 
-@if (User.IsInRole("Faculty") || User.IsInRole("Administrator"))
+@if (User.IsInRole("Faculty"))
 {
-    <div class="sb-sidenav-menu-heading">Giảng viên</div>
+    <div class="sb-sidenav-menu-heading">Faculty</div>
     <a href="/Faculty" class="sidebar-link">
-        <i class="bi bi-easel-fill"></i> Môn phụ trách &amp; Điểm
+        <i class="bi bi-easel-fill"></i> Assigned Classes &amp; Grades
     </a>
 }

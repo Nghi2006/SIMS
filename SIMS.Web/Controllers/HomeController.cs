@@ -15,7 +15,7 @@ public class HomeController : Controller
 
     public async Task<IActionResult> Index()
     {
-        // Chưa đăng nhập thì chuyển tới trang đăng nhập
+        // Redirect unauthenticated users to the login page
         if (User.Identity?.IsAuthenticated != true)
         {
             return RedirectToPage("/Account/Login", new { area = "Identity" });
@@ -40,7 +40,7 @@ public class HomeController : Controller
             if (model != null) return View("StudentDashboard", model);
         }
 
-        // Tài khoản chưa có vai trò hoặc chưa có hồ sơ tương ứng
+        // Account has no assigned role or no corresponding profile
         return View();
     }
 }

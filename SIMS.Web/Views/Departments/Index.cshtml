@@ -1,7 +1,7 @@
 ﻿@model SIMS.Web.Models.ListViewModel<SIMS.Application.DTOs.DepartmentFilter, SIMS.Application.DTOs.DepartmentDto>
 
 @{
-    ViewData["Title"] = "Quản lý Khoa";
+    ViewData["Title"] = "Department Management";
     var result = Model.Result;
     var from = result.TotalCount == 0 ? 0 : (result.Page - 1) * result.PageSize + 1;
     var to = Math.Min(result.Page * result.PageSize, result.TotalCount);
@@ -12,7 +12,7 @@
     <div class="d-flex justify-content-between align-items-center mt-4 mb-4">
         <h1 class="text-primary"><i class="bi bi-building"></i> @ViewData["Title"]</h1>
         <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Thêm Khoa mới
+            <i class="bi bi-plus-lg"></i> Add New Department
         </a>
     </div>
 
@@ -20,62 +20,62 @@
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <i class="bi bi-check-circle-fill"></i> @TempData["SuccessMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     }
     @if (TempData["ErrorMessage"] != null)
     {
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             <i class="bi bi-exclamation-triangle-fill"></i> @TempData["ErrorMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     }
 
-    <!-- Bộ lọc -->
+    <!-- Filter -->
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-body">
             <form method="get" asp-action="Index" class="row g-3 align-items-end" role="search">
                 <div class="col-md-6">
-                    <label for="Search" class="form-label fw-bold">Từ khóa</label>
+                    <label for="Search" class="form-label fw-bold">Keyword</label>
                     <input id="Search" name="Search" value="@Model.Filter.Search" class="form-control"
-                           placeholder="Mã hoặc tên khoa" />
+                           placeholder="Department code or name" />
                 </div>
                 <div class="col-md-3 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Lọc</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Filter</button>
                     @if (hasFilter)
                     {
-                        <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Clear Filter</a>
                     }
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Danh sách -->
+    <!-- List -->
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-header bg-white pt-4 pb-0">
-            <h5 class="mb-0">Danh sách các khoa (Departments)</h5>
+            <h5 class="mb-0">Department List</h5>
         </div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
-                    <caption class="visually-hidden">Danh sách khoa</caption>
+                    <caption class="visually-hidden">Department list</caption>
                     <thead class="table-light">
                         <tr>
-                            <th scope="col">Mã khoa</th>
-                            <th scope="col">Tên khoa</th>
-                            <th scope="col">Mô tả</th>
-                            <th scope="col" class="text-center">Giảng viên</th>
-                            <th scope="col" class="text-center">Sinh viên</th>
-                            <th scope="col" class="text-center">Môn học</th>
-                            <th scope="col" class="text-end">Hành động</th>
+                            <th scope="col">Department Code</th>
+                            <th scope="col">Department Name</th>
+                            <th scope="col">Description</th>
+                            <th scope="col" class="text-center">Faculty</th>
+                            <th scope="col" class="text-center">Students</th>
+                            <th scope="col" class="text-center">Courses</th>
+                            <th scope="col" class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (!result.Items.Any())
                         {
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-4">Không tìm thấy khoa nào.</td>
+                                <td colspan="7" class="text-center text-muted py-4">No departments found.</td>
                             </tr>
                         }
                         @foreach (var item in result.Items)
@@ -89,17 +89,17 @@
                                 <td class="text-center"><span class="badge bg-success">@item.CourseCount</span></td>
                                 <td class="text-end">
                                     <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary me-1"
-                                       aria-label="Xem chi tiết khoa @item.Code">
+                                       aria-label="View details of department @item.Code">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                     <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary me-1"
-                                       aria-label="Sửa khoa @item.Code">
+                                       aria-label="Edit department @item.Code">
                                         <i class="bi bi-pencil"></i>
                                     </a>
                                     <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
-                                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa khoa @item.Code?');">
+                                          onsubmit="return confirm('Are you sure you want to delete department @item.Code?');">
                                         <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                aria-label="Xóa khoa @item.Code">
+                                                aria-label="Delete department @item.Code">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </form>
@@ -112,7 +112,7 @@
 
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mt-3">
                 <div class="text-muted small">
-                    Hiển thị @from - @to trên tổng số @result.TotalCount khoa
+                    Showing @from - @to of @result.TotalCount departments
                 </div>
                 <partial name="_Pagination" model="new SIMS.Web.Models.PaginationModel {
                     Page = result.Page,

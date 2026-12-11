@@ -37,7 +37,7 @@ public class DashboardService : IDashboardService
 
         var departments = (await departmentRepo.FindAsync(d => true)).OrderBy(d => d.Code).ToList();
 
-        // Thống kê theo khoa (số khoa ít nên đếm từng khoa là đủ nhanh)
+        // Department statistics (few departments, so counting per department is fast enough)
         var stats = new List<DashboardDepartmentStatDto>();
         foreach (var d in departments)
         {
@@ -52,7 +52,7 @@ public class DashboardService : IDashboardService
             });
         }
 
-        // 8 lượt đăng ký mới nhất
+        // Latest 8 course enrollments
         var recent = await _unitOfWork.Repository<Enrollment>().GetPagedAsync(
             null,
             q => q.OrderByDescending(e => e.EnrollmentDate),
@@ -109,7 +109,7 @@ public class DashboardService : IDashboardService
                 Code = c.Code,
                 Title = c.Title,
                 Credits = c.Credits,
-                // Chỉ tính sinh viên của học kỳ đang diễn ra
+                // Only count students in active semesters
                 StudentCount = await enrollments.CountAsync(e =>
                     e.CourseId == courseId && activeIds.Contains(e.SemesterId)),
                 UngradedCount = await enrollments.CountAsync(e =>
@@ -146,7 +146,7 @@ public class DashboardService : IDashboardService
 
         var current = enrollments.Where(e => activeIds.Contains(e.SemesterId)).ToList();
 
-        // Bản ghi học vụ mới nhất (GPA, CPA, xếp loại)
+        // Latest academic record (GPA, CPA, academic status)
         var recordPage = await _unitOfWork.Repository<AcademicRecord>().GetPagedAsync(
             r => r.StudentId == studentId,
             q => q.OrderByDescending(r => r.Semester!.StartDate),

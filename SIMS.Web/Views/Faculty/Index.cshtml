@@ -1,55 +1,109 @@
-@model IEnumerable<SIMS.Domain.Entities.Course>
+@model SIMS.Application.DTOs.TeachingClassesDto
 
 @{
-    ViewData["Title"] = "Assigned Courses";
+    ViewData["Title"] = "Assigned Classes";
+    var search = ViewBag.Search as string;
 }
 
 <div class="container-fluid px-4">
-    <h1 class="mt-4 text-primary"><i class="bi bi-book"></i> @ViewData["Title"]</h1>
+    <h1 class="mt-4 text-primary"><i class="bi bi-easel-fill"></i> @ViewData["Title"]</h1>
     <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
-        <li class="breadcrumb-item active">Assigned Courses</li>
+        <li class="breadcrumb-item"><a href="/">Overview</a></li>
+        <li class="breadcrumb-item active">Assigned Classes</li>
     </ol>
+
+    <!-- Filter -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end" role="search">
+                <div class="col-md-4">
+                    <label for="semesterId" class="form-label fw-bold">Semester</label>
+                    <select id="semesterId" name="semesterId" class="form-select" asp-items="(SelectList)ViewBag.Semesters"></select>
+                </div>
+                <div class="col-md-5">
+                    <label for="search" class="form-label fw-bold">Keyword</label>
+                    <input id="search" name="search" value="@search" class="form-control" placeholder="Course code or title" />
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+                    @if (!string.IsNullOrWhiteSpace(search))
+                    {
+                        <a asp-action="Index" asp-route-semesterId="@Model.SemesterId" class="btn btn-outline-secondary">Clear Filter</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
 
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
-            <h5 class="mb-0"><i class="bi bi-table me-1"></i> Danh sách lớp đang phụ trách</h5>
+            <h5 class="mb-0">
+                <i class="bi bi-table me-1"></i> Assigned Classes List
+                @if (!string.IsNullOrEmpty(Model.SemesterName))
+                {
+                    <span class="badge bg-info text-dark ms-2">@Model.SemesterName</span>
+                }
+            </h5>
         </div>
         <div class="card-body">
-            @if (!Model.Any())
-            {
-                <div class="alert alert-info">Hiện tại bạn chưa được phân công môn học nào.</div>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <caption class="visually-hidden">Classes taught by the faculty member in the selected semester</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Course Code</th>
+                            <th scope="col">Course Title</th>
+                            <th scope="col" class="text-center">Credits</th>
+                            <th scope="col">Department</th>
+                            <th scope="col" class="text-center">Students</th>
+                            <th scope="col" class="text-center">Ungraded</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Classes.Any())
+                        {
                             <tr>
-                                <th>Mã môn</th>
-                                <th>Tên môn</th>
-                                <th>Số tín chỉ</th>
-                                <th class="text-end">Hành động</th>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    @(string.IsNullOrWhiteSpace(search)
+                                                                    ? "You have not been assigned any courses yet."
+                                                                    : "No matching classes found.")
+                            </td>
+                        </tr>
+                                                }
+                        @foreach (var c in Model.Classes)
+                        {
+                            <tr>
+                                <td><span class="badge bg-secondary">@c.Code</span></td>
+                                <td class="fw-bold text-dark">@c.Title</td>
+                                <td class="text-center">@c.Credits</td>
+                                <td>@c.DepartmentName</td>
+                                <td class="text-center"><span class="badge bg-primary">@c.StudentCount</span></td>
+                                <td class="text-center">
+                                    @if (c.StudentCount == 0)
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                    else if (c.UngradedCount > 0)
+                                    {
+                                        <span class="badge bg-warning text-dark">@c.UngradedCount</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Completed</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="CourseGrades" asp-route-id="@c.CourseId" asp-route-semesterId="@Model.SemesterId"
+                                       class="btn btn-sm btn-primary" aria-label="View class roster and enter grades for course @c.Code">
+                                        <i class="bi bi-pencil-square"></i> Class Roster &amp; Grades
+                                    </a>
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var course in Model)
-                            {
-                                <tr>
-                                    <td><span class="badge bg-secondary">@course.Code</span></td>
-                                    <td class="fw-bold text-dark">@course.Title</td>
-                                    <td>@course.Credits</td>
-                                    <td class="text-end">
-                                        <a asp-action="CourseGrades" asp-route-id="@course.Id" class="btn btn-sm btn-primary">
-                                            <i class="bi bi-pencil-square"></i> Nhập điểm
-                                        </a>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

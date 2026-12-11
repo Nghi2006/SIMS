@@ -1,0 +1,92 @@
+﻿@model SIMS.Application.DTOs.UpdateLecturerDto
+
+@{
+    ViewData["Title"] = "Edit Lecturer";
+}
+
+<div class="container-fluid px-4">
+    <h1 class="mt-4 text-primary"><i class="bi bi-person-workspace"></i> @ViewData["Title"]</h1>
+    <ol class="breadcrumb mb-4">
+        <li class="breadcrumb-item"><a asp-action="Index">Lecturer Management</a></li>
+        <li class="breadcrumb-item active">Edit</li>
+    </ol>
+
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <input type="hidden" asp-for="Id" />
+
+        <div class="card mb-4 shadow-sm border-0">
+            <div class="card-header bg-white pt-4 pb-0">
+                <h5 class="mb-0">Lecturer Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label asp-for="FacultyCode" class="form-label fw-bold"></label>
+                        <input asp-for="FacultyCode" class="form-control" />
+                        <span asp-validation-for="FacultyCode" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-5 mb-3">
+                        <label asp-for="LastName" class="form-label fw-bold"></label>
+                        <input asp-for="LastName" class="form-control" />
+                        <span asp-validation-for="LastName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="FirstName" class="form-label fw-bold"></label>
+                        <input asp-for="FirstName" class="form-control" />
+                        <span asp-validation-for="FirstName" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="DepartmentId" class="form-label fw-bold"></label>
+                        <select asp-for="DepartmentId" class="form-select" asp-items="(SelectList)ViewBag.Departments">
+                            <option value="">-- Select Department --</option>
+                        </select>
+                        <span asp-validation-for="DepartmentId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Title" class="form-label fw-bold"></label>
+                        <input asp-for="Title" class="form-control" list="titleOptions" />
+                        <datalist id="titleOptions">
+                            <option value="Prof"></option>
+                            <option value="Dr"></option>
+                            <option value="MSc"></option>
+                        </datalist>
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="HireDate" class="form-label fw-bold"></label>
+                        <input asp-for="HireDate" class="form-control" />
+                        <span asp-validation-for="HireDate" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="EmailDisplay" class="form-label fw-bold">Login Email</label>
+                        <input id="EmailDisplay" class="form-control" value="@Model.Email" disabled />
+                        <div class="form-text">Email is used as the login username and cannot be changed.</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="PhoneNumber" class="form-label fw-bold"></label>
+                        <input asp-for="PhoneNumber" class="form-control" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save"></i> Update</button>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -9,7 +9,7 @@ namespace SIMS.Application.Services;
 
 public class DepartmentService : IDepartmentService
 {
-    private const int DetailLimit = 50;                       // số dòng tối đa mỗi danh sách ở trang chi tiết
+    private const int DetailLimit = 50;                       // Maximum number of rows per list on the details page
     private static readonly string[] NoIncludes = Array.Empty<string>();
 
     private readonly IUnitOfWork _unitOfWork;
@@ -26,7 +26,7 @@ public class DepartmentService : IDepartmentService
         return string.IsNullOrEmpty(name) ? fallback : name;
     }
 
-    // ===== Danh sách khoa có tìm kiếm và phân trang =====
+    // ===== Searchable and paginated department list =====
     public async Task<PagedResult<DepartmentDto>> GetDepartmentsAsync(DepartmentFilter filter)
     {
         var search = filter.Search?.Trim();
@@ -40,7 +40,7 @@ public class DepartmentService : IDepartmentService
             filter.Page,
             filter.PageSize);
 
-        // Đếm sinh viên, giảng viên, môn học của từng khoa trong trang hiện tại (tối đa PageSize khoa)
+        // Count students, faculty, and courses for each department on the current page (at most PageSize departments)
         var items = new List<DepartmentDto>();
         foreach (var d in page.Items)
         {
@@ -66,7 +66,7 @@ public class DepartmentService : IDepartmentService
         };
     }
 
-    // ===== Chi tiết khoa: danh sách giảng viên, sinh viên, môn học =====
+    // ===== Department details: lists of lecturers, students, and courses =====
     public async Task<DepartmentDetailDto?> GetDepartmentDetailAsync(Guid id)
     {
         var dept = await _unitOfWork.Repository<Department>().GetByIdAsync(id, NoIncludes);
@@ -128,13 +128,13 @@ public class DepartmentService : IDepartmentService
         };
     }
 
-    // ===== Thêm / sửa / xóa =====
+    // ===== Create / Update / Delete =====
     public async Task<(bool Success, string? Error)> CreateAsync(CreateDepartmentDto dto)
     {
         var code = dto.Code.Trim().ToUpperInvariant();
 
         if (await _unitOfWork.Repository<Department>().CountAsync(d => d.Code == code) > 0)
-            return (false, "Mã khoa đã tồn tại.");
+            return (false, "Department code already exists.");
 
         var department = new Department
         {
@@ -145,17 +145,17 @@ public class DepartmentService : IDepartmentService
 
         await _unitOfWork.Repository<Department>().AddAsync(department);
         var saved = await _unitOfWork.CompleteAsync() > 0;
-        return saved ? (true, null) : (false, "Không thể lưu khoa. Vui lòng thử lại.");
+        return saved ? (true, null) : (false, "Unable to save department. Please try again.");
     }
 
     public async Task<(bool Success, string? Error)> UpdateAsync(UpdateDepartmentDto dto)
     {
         var department = await _unitOfWork.Repository<Department>().GetByIdAsync(dto.Id, NoIncludes);
-        if (department == null) return (false, "Không tìm thấy khoa.");
+        if (department == null) return (false, "Department not found.");
 
         var code = dto.Code.Trim().ToUpperInvariant();
         if (await _unitOfWork.Repository<Department>().CountAsync(d => d.Code == code && d.Id != dto.Id) > 0)
-            return (false, "Mã khoa đã tồn tại.");
+            return (false, "Department code already exists.");
 
         department.Code = code;
         department.Name = dto.Name.Trim();
@@ -170,9 +170,9 @@ public class DepartmentService : IDepartmentService
     public async Task<(bool Success, string? Error)> DeleteAsync(Guid id)
     {
         var department = await _unitOfWork.Repository<Department>().GetByIdAsync(id, NoIncludes);
-        if (department == null) return (false, "Không tìm thấy khoa.");
+        if (department == null) return (false, "Department not found.");
 
-        // Khoa còn dữ liệu thì không được xóa
+        // Departments with associated records cannot be deleted
         var students = await _unitOfWork.Repository<Student>().CountAsync(s => s.DepartmentId == id);
         var faculties = await _unitOfWork.Repository<Faculty>().CountAsync(f => f.DepartmentId == id);
         var courses = await _unitOfWork.Repository<Course>().CountAsync(c => c.DepartmentId == id);
@@ -180,10 +180,10 @@ public class DepartmentService : IDepartmentService
         if (students + faculties + courses > 0)
         {
             return (false,
-                $"Không thể xóa khoa còn {students} sinh viên, {faculties} giảng viên, {courses} môn học.");
+                $"Cannot delete department because it still has {students} students, {faculties} faculty members, and {courses} courses.");
         }
 
-        // Xóa mềm
+        // Soft delete
         department.IsDeleted = true;
         department.UpdatedAt = DateTime.UtcNow;
 

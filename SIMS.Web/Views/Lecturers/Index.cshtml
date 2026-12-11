@@ -1,0 +1,136 @@
+﻿@model SIMS.Web.Models.ListViewModel<SIMS.Application.DTOs.LecturerFilter, SIMS.Application.DTOs.LecturerDto>
+
+@{
+    ViewData["Title"] = "Lecturer Management";
+    var result = Model.Result;
+    var from = result.TotalCount == 0 ? 0 : (result.Page - 1) * result.PageSize + 1;
+    var to = Math.Min(result.Page * result.PageSize, result.TotalCount);
+    var hasFilter = !string.IsNullOrWhiteSpace(Model.Filter.Search) || Model.Filter.DepartmentId != null;
+}
+
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-4">
+        <h1 class="text-primary"><i class="bi bi-person-workspace"></i> @ViewData["Title"]</h1>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add New Lecturer
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Filter -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end" role="search">
+                <div class="col-md-5">
+                    <label for="Search" class="form-label fw-bold">Keyword</label>
+                    <input id="Search" name="Search" value="@Model.Filter.Search" class="form-control"
+                           placeholder="Lecturer code, full name, or email" />
+                </div>
+                <div class="col-md-4">
+                    <label for="DepartmentId" class="form-label fw-bold">Department</label>
+                    <select id="DepartmentId" name="DepartmentId" class="form-select"
+                            asp-items="(SelectList)ViewBag.Departments">
+                        <option value="">All departments</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+                    @if (hasFilter)
+                    {
+                        <a asp-action="Index" class="btn btn-outline-secondary">Clear Filter</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- List -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header bg-white pt-4 pb-0">
+            <h5 class="mb-0">Lecturer List</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <caption class="visually-hidden">Lecturer list</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Faculty Code</th>
+                            <th scope="col">Full Name</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Department</th>
+                            <th scope="col" class="text-center">Assigned Courses</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!result.Items.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">No lecturers found.</td>
+                            </tr>
+                        }
+                        @foreach (var item in result.Items)
+                        {
+                            <tr>
+                                <td><span class="badge bg-secondary">@item.FacultyCode</span></td>
+                                <td>
+                                    <div class="fw-bold">@item.FullName</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.Title))
+                                    {
+                                        <div class="small text-muted">@item.Title</div>
+                                    }
+                                </td>
+                                <td>@item.Email</td>
+                                <td>@item.DepartmentName</td>
+                                <td class="text-center"><span class="badge bg-success">@item.CourseCount</span></td>
+                                <td class="text-end">
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary me-1"
+                                       aria-label="View details of lecturer @item.FullName">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary me-1"
+                                       aria-label="Edit lecturer @item.FullName">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Are you sure you want to delete lecturer @item.FullName?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                aria-label="Delete lecturer @item.FullName">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mt-3">
+                <div class="text-muted small">
+                    Showing @from - @to of @result.TotalCount lecturers
+                </div>
+                <partial name="_Pagination" model="new SIMS.Web.Models.PaginationModel {
+                    Page = result.Page,
+                    TotalPages = result.TotalPages,
+                    TotalCount = result.TotalCount,
+                    PageSize = result.PageSize }" />
+            </div>
+        </div>
+    </div>
+</div>

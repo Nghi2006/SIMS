@@ -4,7 +4,7 @@ namespace SIMS.Application.DTOs;
 
 public class DepartmentFilter
 {
-    public string? Search { get; set; }     // tìm theo mã hoặc tên khoa
+    public string? Search { get; set; }     // Search by department code or name
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 10;
 }
@@ -22,18 +22,18 @@ public class DepartmentDto
 
 public class CreateDepartmentDto
 {
-    [Required(ErrorMessage = "Vui lòng nhập mã khoa")]
-    [StringLength(10, ErrorMessage = "Mã khoa tối đa 10 ký tự")]
-    [Display(Name = "Mã khoa")]
+    [Required(ErrorMessage = "Please enter the department code")]
+    [StringLength(10, ErrorMessage = "Department code cannot exceed 10 characters")]
+    [Display(Name = "Department Code")]
     public string Code { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng nhập tên khoa")]
-    [StringLength(100, ErrorMessage = "Tên khoa tối đa 100 ký tự")]
-    [Display(Name = "Tên khoa")]
+    [Required(ErrorMessage = "Please enter the department name")]
+    [StringLength(100, ErrorMessage = "Department name cannot exceed 100 characters")]
+    [Display(Name = "Department Name")]
     public string Name { get; set; } = string.Empty;
 
-    [StringLength(500, ErrorMessage = "Mô tả tối đa 500 ký tự")]
-    [Display(Name = "Mô tả")]
+    [StringLength(500, ErrorMessage = "Description cannot exceed 500 characters")]
+    [Display(Name = "Description")]
     public string? Description { get; set; }
 }
 
@@ -42,7 +42,7 @@ public class UpdateDepartmentDto : CreateDepartmentDto
     public Guid Id { get; set; }
 }
 
-// Một dòng trong danh sách giảng viên / sinh viên / môn học của khoa
+// A single row in the department's lecturers / students / courses list
 public class DepartmentMemberDto
 {
     public Guid Id { get; set; }

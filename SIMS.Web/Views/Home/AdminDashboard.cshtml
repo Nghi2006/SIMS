@@ -2,22 +2,22 @@
 @using System.Text.Json
 
 @{
-    ViewData["Title"] = "Tổng quan quản trị";
+    ViewData["Title"] = "Admin Dashboard";
     var labelsJson = JsonSerializer.Serialize(Model.DepartmentStats.Select(d => d.Name));
     var studentsJson = JsonSerializer.Serialize(Model.DepartmentStats.Select(d => d.StudentCount));
     var coursesJson = JsonSerializer.Serialize(Model.DepartmentStats.Select(d => d.CourseCount));
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-speedometer2"></i> Tổng quan quản trị</h2>
+    <h2><i class="bi bi-speedometer2"></i> Admin Dashboard</h2>
     <div class="text-muted">
         @if (!string.IsNullOrEmpty(Model.ActiveSemesterName))
         {
-            <span>Học kỳ hiện tại: <strong>@Model.ActiveSemesterName</strong></span>
+            <span>Current semester: <strong>@Model.ActiveSemesterName</strong></span>
         }
         else
         {
-            <span>Chưa có học kỳ đang diễn ra</span>
+            <span>No active semester</span>
         }
     </div>
 </div>
@@ -27,27 +27,27 @@
     <div class="alert alert-warning d-flex justify-content-between align-items-center" role="alert">
         <div>
             <i class="bi bi-exclamation-triangle-fill"></i>
-            Có <strong>@Model.UnassignedCourses</strong> môn học chưa được phân công giảng viên.
+            There are <strong>@Model.UnassignedCourses</strong> courses without an assigned faculty member.
         </div>
-        <a href="/Courses" class="btn btn-sm btn-warning">Xem môn học</a>
+        <a href="/Courses" class="btn btn-sm btn-warning">View Courses</a>
     </div>
 }
 
-<!-- Thẻ thống kê -->
+<!-- Stat Cards -->
 <div class="row mb-4">
     <div class="col-md-6 col-xl-3 mb-3">
         <div class="card bg-primary text-white h-100">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-uppercase mb-1">Sinh viên</h6>
+                        <h6 class="text-uppercase mb-1">Students</h6>
                         <h2 class="mb-0 display-5 fw-bold">@Model.TotalStudents</h2>
                     </div>
                     <i class="fas fa-user-graduate fa-3x opacity-50" aria-hidden="true"></i>
                 </div>
             </div>
             <div class="card-footer border-0 bg-primary bg-opacity-75">
-                <a class="text-white text-decoration-none stretched-link" href="/Students">Xem chi tiết <i class="fas fa-angle-right"></i></a>
+                <a class="text-white text-decoration-none stretched-link" href="/Students">View Details <i class="fas fa-angle-right"></i></a>
             </div>
         </div>
     </div>
@@ -57,15 +57,14 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-uppercase mb-1">Giảng viên</h6>
+                        <h6 class="text-uppercase mb-1">Faculty</h6>
                         <h2 class="mb-0 display-5 fw-bold">@Model.TotalFaculties</h2>
                     </div>
                     <i class="fas fa-chalkboard-teacher fa-3x opacity-50" aria-hidden="true"></i>
                 </div>
             </div>
             <div class="card-footer border-0 bg-warning bg-opacity-75">
-                @* Khi có trang Quản lý Giảng viên, đổi thành: <a class="text-dark text-decoration-none stretched-link" href="/Lecturers">Xem chi tiết ...</a> *@
-                <span class="text-dark small">Trên tổng số @Model.TotalDepartments khoa</span>
+                <a class="text-dark text-decoration-none stretched-link" href="/Lecturers">View Details <i class="fas fa-angle-right"></i></a>
             </div>
         </div>
     </div>
@@ -75,14 +74,14 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-uppercase mb-1">Khoa</h6>
+                        <h6 class="text-uppercase mb-1">Departments</h6>
                         <h2 class="mb-0 display-5 fw-bold">@Model.TotalDepartments</h2>
                     </div>
                     <i class="fas fa-building fa-3x opacity-50" aria-hidden="true"></i>
                 </div>
             </div>
             <div class="card-footer border-0 bg-info bg-opacity-75">
-                <a class="text-dark text-decoration-none stretched-link" href="/Departments">Xem chi tiết <i class="fas fa-angle-right"></i></a>
+                <a class="text-dark text-decoration-none stretched-link" href="/Departments">View Details <i class="fas fa-angle-right"></i></a>
             </div>
         </div>
     </div>
@@ -92,29 +91,29 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-uppercase mb-1">Môn học</h6>
+                        <h6 class="text-uppercase mb-1">Courses</h6>
                         <h2 class="mb-0 display-5 fw-bold">@Model.TotalCourses</h2>
                     </div>
                     <i class="fas fa-book fa-3x opacity-50" aria-hidden="true"></i>
                 </div>
             </div>
             <div class="card-footer border-0 bg-success bg-opacity-75">
-                <a class="text-white text-decoration-none stretched-link" href="/Courses">Xem chi tiết <i class="fas fa-angle-right"></i></a>
+                <a class="text-white text-decoration-none stretched-link" href="/Courses">View Details <i class="fas fa-angle-right"></i></a>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Biểu đồ -->
+<!-- Charts -->
 <div class="row">
     <div class="col-lg-6 mb-4">
         <div class="card h-100">
             <div class="card-header bg-white pb-0 border-0">
-                <h5 class="card-title mb-0">Sinh viên theo khoa</h5>
+                <h5 class="card-title mb-0">Students by Department</h5>
             </div>
             <div class="card-body">
                 <div style="height: 260px;">
-                    <canvas id="studentChart" role="img" aria-label="Biểu đồ số sinh viên theo khoa"></canvas>
+                    <canvas id="studentChart" role="img" aria-label="Chart of students by department"></canvas>
                 </div>
             </div>
         </div>
@@ -122,40 +121,40 @@
     <div class="col-lg-6 mb-4">
         <div class="card h-100">
             <div class="card-header bg-white pb-0 border-0">
-                <h5 class="card-title mb-0">Môn học theo khoa</h5>
+                <h5 class="card-title mb-0">Courses by Department</h5>
             </div>
             <div class="card-body">
                 <div style="height: 260px;">
-                    <canvas id="courseChart" role="img" aria-label="Biểu đồ số môn học theo khoa"></canvas>
+                    <canvas id="courseChart" role="img" aria-label="Chart of courses by department"></canvas>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Bảng thống kê (cũng là bản thay thế dạng chữ của biểu đồ) -->
+<!-- Statistics Table (also serves as a text alternative to the charts) -->
 <div class="row">
     <div class="col-lg-5 mb-4">
         <div class="card h-100">
             <div class="card-header bg-white pb-0 border-0">
-                <h5 class="card-title mb-0">Thống kê theo khoa</h5>
+                <h5 class="card-title mb-0">Statistics by Department</h5>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover mb-0 align-middle">
-                        <caption class="visually-hidden">Số sinh viên, giảng viên, môn học theo khoa</caption>
+                        <caption class="visually-hidden">Number of students, faculty, and courses by department</caption>
                         <thead class="table-light">
                             <tr>
-                                <th scope="col">Khoa</th>
-                                <th scope="col" class="text-center">SV</th>
-                                <th scope="col" class="text-center">GV</th>
-                                <th scope="col" class="text-center">Môn</th>
+                                <th scope="col">Department</th>
+                                <th scope="col" class="text-center">Students</th>
+                                <th scope="col" class="text-center">Faculty</th>
+                                <th scope="col" class="text-center">Courses</th>
                             </tr>
                         </thead>
                         <tbody>
                             @if (!Model.DepartmentStats.Any())
                             {
-                                <tr><td colspan="4" class="text-center text-muted py-4">Chưa có khoa nào.</td></tr>
+                                <tr><td colspan="4" class="text-center text-muted py-4">No departments yet.</td></tr>
                             }
                             @foreach (var d in Model.DepartmentStats)
                             {
@@ -176,25 +175,25 @@
     <div class="col-lg-7 mb-4">
         <div class="card h-100">
             <div class="card-header bg-white pb-0 border-0">
-                <h5 class="card-title mb-0">Đăng ký môn mới nhất</h5>
+                <h5 class="card-title mb-0">Recent Course Enrollments</h5>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover mb-0 align-middle">
-                        <caption class="visually-hidden">Các lượt đăng ký môn học gần đây</caption>
+                        <caption class="visually-hidden">Recent course enrollments</caption>
                         <thead class="table-light">
                             <tr>
-                                <th scope="col">Sinh viên</th>
-                                <th scope="col">Môn học</th>
-                                <th scope="col">Học kỳ</th>
-                                <th scope="col">Ngày</th>
-                                <th scope="col">Trạng thái</th>
+                                <th scope="col">Student</th>
+                                <th scope="col">Course</th>
+                                <th scope="col">Semester</th>
+                                <th scope="col">Date</th>
+                                <th scope="col">Status</th>
                             </tr>
                         </thead>
                         <tbody>
                             @if (!Model.RecentEnrollments.Any())
                             {
-                                <tr><td colspan="5" class="text-center text-muted py-4">Chưa có lượt đăng ký nào.</td></tr>
+                                <tr><td colspan="5" class="text-center text-muted py-4">No enrollments yet.</td></tr>
                             }
                             @foreach (var e in Model.RecentEnrollments)
                             {
@@ -209,11 +208,11 @@
                                     <td>
                                         @if (e.Grade == null)
                                         {
-                                            <span class="badge bg-info text-dark">Đang học</span>
+                                            <span class="badge bg-info text-dark">Enrolled</span>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-success">Đã có điểm</span>
+                                            <span class="badge bg-success">Graded</span>
                                         }
                                     </td>
                                 </tr>
@@ -243,7 +242,7 @@
 
             new Chart(document.getElementById('courseChart'), {
                 type: 'bar',
-                data: { labels: labels, datasets: [{ label: 'Số môn học', data: courseData, backgroundColor: colors, borderWidth: 0 }] },
+                data: { labels: labels, datasets: [{ label: 'Courses', data: courseData, backgroundColor: colors, borderWidth: 0 }] },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,

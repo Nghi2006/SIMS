@@ -1,14 +1,19 @@
-@model IEnumerable<SIMS.Application.DTOs.AvailableCourseDto>
+@model SIMS.Application.DTOs.RegistrationPageDto
 
 @{
-    ViewData["Title"] = "Đăng ký học phần";
+    ViewData["Title"] = "Course Registration";
+    var result = Model.Courses;
+    var filter = Model.Filter;
+    var from = result.TotalCount == 0 ? 0 : (result.Page - 1) * result.PageSize + 1;
+    var to = Math.Min(result.Page * result.PageSize, result.TotalCount);
+    var hasFilter = !string.IsNullOrWhiteSpace(filter.Search) || !string.IsNullOrWhiteSpace(filter.Status);
 }
 
 <div class="container-fluid px-4">
     <h1 class="mt-4 text-primary"><i class="bi bi-card-checklist"></i> @ViewData["Title"]</h1>
     <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
-        <li class="breadcrumb-item active">Đăng ký môn học</li>
+        <li class="breadcrumb-item"><a href="/">Overview</a></li>
+        <li class="breadcrumb-item active">Course Registration</li>
     </ol>
 
     @if (TempData["SuccessMessage"] != null)
@@ -26,48 +31,146 @@
         </div>
     }
 
+    @if (!Model.CanRegister)
+    {
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-info-circle-fill"></i> No semester is currently open for registration. You can browse the course list, but registration is unavailable.
+        </div>
+    }
+
+    <!-- Overview Information -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Your Department</div>
+                    <div class="fw-bold">@Model.DepartmentName</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Registration Semester</div>
+                    <div class="fw-bold">@(string.IsNullOrEmpty(Model.SemesterName) ? "—" : Model.SemesterName)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Registered Courses</div>
+                    <div class="fs-4 fw-bold">@Model.RegisteredCourseCount</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Total Registered Credits</div>
+                    <div class="fs-4 fw-bold">@Model.RegisteredCredits</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-body">
+            <form method="get" asp-action="Registration" class="row g-3 align-items-end" role="search">
+                <div class="col-md-5">
+                    <label for="Search" class="form-label fw-bold">Keyword</label>
+                    <input id="Search" name="Search" value="@filter.Search" class="form-control" placeholder="Course code or title" />
+                </div>
+                <div class="col-md-4">
+                    <label for="Status" class="form-label fw-bold">Registration Status</label>
+                    <select id="Status" name="Status" class="form-select">
+                        <option value="" selected="@(string.IsNullOrEmpty(filter.Status))">All</option>
+                        <option value="enrolled" selected="@(filter.Status == "enrolled")">Registered</option>
+                        <option value="available" selected="@(filter.Status == "available")">Not Registered</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+                    @if (hasFilter)
+                    {
+                        <a asp-action="Registration" class="btn btn-outline-secondary">Clear Filter</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Course List -->
     <div class="card mb-4 shadow-sm border-0">
         <div class="card-header bg-white pt-4 pb-0">
-            <h5 class="mb-0 text-success"><i class="bi bi-list-task"></i> Lớp học đang mở đăng ký (Học kỳ hiện tại)</h5>
+            <h5 class="mb-0 text-success"><i class="bi bi-list-task"></i> Courses in Your Department</h5>
         </div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
+                    <caption class="visually-hidden">List of courses in the student's department</caption>
                     <thead class="table-light">
                         <tr>
-                            <th>Mã môn</th>
-                            <th>Tên môn học</th>
-                            <th>Tín chỉ</th>
-                            <th>Khoa (Department)</th>
-                            <th>Trạng thái đăng ký</th>
-                            <th class="text-end">Hành động</th>
+                            <th scope="col">Course Code</th>
+                            <th scope="col">Course Title</th>
+                            <th scope="col" class="text-center">Credits</th>
+                            <th scope="col">Faculty</th>
+                            <th scope="col">Prerequisite</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var item in Model)
+                        @if (!result.Items.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">No courses found.</td>
+                            </tr>
+                        }
+                        @foreach (var item in result.Items)
                         {
                             <tr>
                                 <td><span class="badge bg-secondary">@item.Code</span></td>
                                 <td class="fw-bold">@item.Title</td>
-                                <td>@item.Credits</td>
-                                <td>@item.DepartmentName</td>
+                                <td class="text-center">@item.Credits</td>
                                 <td>
-                                    @if(item.IsEnrolled)
+                                    @if (string.IsNullOrWhiteSpace(item.LecturerName))
                                     {
-                                        <span class="badge bg-success"><i class="bi bi-check2"></i> Đã đăng ký</span>
+                                        <span class="badge bg-warning text-dark">Unassigned</span>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-light text-dark border">Chưa đăng ký</span>
+                                        <i class="bi bi-person-badge text-success"></i> @item.LecturerName
+                                    }
+                                </td>
+                                <td>@(string.IsNullOrEmpty(item.PrerequisiteCode) ? "—" : item.PrerequisiteCode)</td>
+                                <td>
+                                    @if (item.IsEnrolled)
+                                    {
+                                        <span class="badge bg-success"><i class="bi bi-check2"></i> Registered</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark border">Not Registered</span>
                                     }
                                 </td>
                                 <td class="text-end">
-                                    @if(item.IsEnrolled)
+                                    @if (item.IsEnrolled && item.HasGrade)
                                     {
-                                        <form asp-action="Drop" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đăng ký lớp này?');">
+                                        <span class="text-muted small">Graded</span>
+                                    }
+                                    else if (item.IsEnrolled)
+                                    {
+                                        <form asp-action="Drop" method="post" class="d-inline"
+                                              onsubmit="return confirm('Are you sure you want to drop course @item.Code?');">
                                             <input type="hidden" name="courseId" value="@item.CourseId" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                <i class="bi bi-x-circle"></i> Hủy lớp
+                                            <input type="hidden" name="search" value="@filter.Search" />
+                                            <input type="hidden" name="status" value="@filter.Status" />
+                                            <input type="hidden" name="page" value="@result.Page" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    aria-label="Drop course @item.Code">
+                                                <i class="bi bi-x-circle"></i> Drop
                                             </button>
                                         </form>
                                     }
@@ -75,8 +178,12 @@
                                     {
                                         <form asp-action="Enroll" method="post" class="d-inline">
                                             <input type="hidden" name="courseId" value="@item.CourseId" />
-                                            <button type="submit" class="btn btn-sm btn-primary">
-                                                <i class="bi bi-plus-circle"></i> Đăng ký
+                                            <input type="hidden" name="search" value="@filter.Search" />
+                                            <input type="hidden" name="status" value="@filter.Status" />
+                                            <input type="hidden" name="page" value="@result.Page" />
+                                            <button type="submit" class="btn btn-sm btn-primary" disabled="@(!Model.CanRegister)"
+                                                    aria-label="Register for course @item.Code">
+                                                <i class="bi bi-plus-circle"></i> Register
                                             </button>
                                         </form>
                                     }
@@ -85,6 +192,17 @@
                         }
                     </tbody>
                 </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mt-3">
+                <div class="text-muted small">
+                    Showing @from - @to of @result.TotalCount courses
+                </div>
+                <partial name="_Pagination" model="new SIMS.Web.Models.PaginationModel {
+                    Page = result.Page,
+                    TotalPages = result.TotalPages,
+                    TotalCount = result.TotalCount,
+                    PageSize = result.PageSize }" />
             </div>
         </div>
     </div>
